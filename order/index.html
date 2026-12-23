@@ -112,9 +112,11 @@ details.more summary{cursor:pointer;color:var(--accent);font-size:14px;font-weig
 {
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
-const PLAN=Q.get("plan")||""; const ORDER=Q.get("id")||"";
+const PLAN=Q.get("plan")||""; const ORDER=Q.get("id")||""; const TOKEN=Q.get("t")||"";
 const API="https://ambai.tkg1-11-14.workers.dev";
-const VALID=/^cs_live_[A-Za-z0-9]{10,200}$/.test(ORDER)&&["basic","standard","premium"].includes(PLAN);
+const HASID=/^cs_live_[A-Za-z0-9]{10,200}$/.test(ORDER);
+const VALID=HASID&&["basic","standard","premium"].includes(PLAN)&&/^[0-9a-f]{32}$/.test(TOKEN);
+const QS=()=>"?id="+encodeURIComponent(ORDER)+"&plan="+PLAN+"&t="+TOKEN;
 let LOCKED=false;
 const PLAN_NAME={basic:"ベーシック",standard:"スタンダード",premium:"プレミアム"};
 
@@ -197,7 +199,7 @@ function bind(root){root.querySelectorAll("[data-k]").forEach(x=>{
   x.oninput=x.onchange=()=>{S[x.dataset.k]=x.value; save(); sums(); if(x.dataset.k==="start"||x.dataset.k==="close") drawSlots();};});}
 let dirty=false;
 async function push(submit){ if(!VALID||LOCKED) return true; if(!submit&&!dirty) return true;
- try{const r=await fetch(API+(submit?"/order/submit":"/order")+"?id="+encodeURIComponent(ORDER)+"&plan="+PLAN,{method:submit?"POST":"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S),keepalive:true});
+ try{const r=await fetch(API+(submit?"/order/submit":"/order")+QS(),{method:submit?"POST":"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S),keepalive:true});
   const j=await r.json().catch(()=>({})); if(r.status===423){LOCKED=true; showLocked(); return false;} if(!r.ok) throw new Error(j.error||r.status); dirty=false; return true;}
  catch(e){ $("saved").textContent="インターネットにつながらず 保存できませんでした。このブラウザには残っています。"; return false;} }
 function showLocked(){ $("steps").innerHTML=`<div class="box"><h2>この注文は作り始めています</h2><p>数字を直したいときは takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; }
@@ -252,8 +254,9 @@ $("back").onclick=()=>{if(step>0){push(false); step--; render();}};
 
 $("planTag").textContent=PLAN_NAME[PLAN]||"";
 (async()=>{
+ if(!VALID&&HASID){ $("steps").innerHTML=`<div class="box"><h2>お申し込みありがとうございます</h2><p>お支払いを確かめたあと 数分以内に「お店の数字を入れるフォームのご案内」というメールをお送りします。そのメールのリンクから 数字を入れてください。1時間たっても届かないときは 迷惑メールのフォルダも見てから takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; return; }
  if(!VALID){ $("steps").innerHTML=`<div class="box"><h2>このページは お申し込みのあとに届くリンクから開いてください</h2><p>お支払いのあと「お店の数字を入れるフォームのご案内」というメールが届きます。そのメールのリンクから開いてください。届かないときは takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; return; }
- try{ const r=await fetch(API+"/order?id="+encodeURIComponent(ORDER)); const j=await r.json();
+ try{ const r=await fetch(API+"/order"+QS()); if(r.status===403){ $("steps").innerHTML=`<div class="box"><h2>リンクが正しくないようです</h2><p>「お店の数字を入れるフォームのご案内」のメールのリンクを そのまま開いてください。うまくいかないときは takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; return; } const j=await r.json();
   if(j.found){ if(j.status==="making"||j.status==="delivered"){LOCKED=true;} if(j.data&&Object.keys(j.data).length){ S=j.data; try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){} } }
  }catch(e){}
  if(LOCKED){ showLocked(); return; }
