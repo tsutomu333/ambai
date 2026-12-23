@@ -1,2 +1,3 @@
-# ambai
-Ambai Lab (ambai.mendomilab.com)
+# Ambai Lab
+
+https://ambai.mendomilab.com/ のページ（GitHub Pages）。

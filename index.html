@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambai Lab — お店の運営シミュレーター</title>
+<meta name="description" content="人と席と設備の ちょうどいい塩梅がわかる お店の運営シミュレーター。お店の数字に合わせてお作りします。カフェ・定食屋・ラーメン屋など 料理を出す多くのお店で使えます。">
+<link rel="canonical" href="https://ambai.mendomilab.com/">
+<meta property="og:title" content="Ambai Lab — お店の運営シミュレーター">
+<meta property="og:description" content="人と席と設備の ちょうどいい塩梅がわかる。お店の数字に合わせてお作りします。">
+<meta property="og:url" content="https://ambai.mendomilab.com/">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.price-tag{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:26px}
+.price-tag small{font-family:inherit;font-size:13px;color:var(--muted);margin-left:4px}
+.card .who{font-size:15px;color:var(--muted);background:var(--paper);border-radius:10px;padding:10px 12px;margin:0 0 14px}
+.card .who b{color:var(--ink)}
+.card.full{border-style:dashed}
+.btn[aria-disabled="true"]{opacity:.55;pointer-events:none}
+.effect{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+.effect .card h3{font-size:22px}
+.big{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:34px;color:var(--accent);line-height:1.2;margin:6px 0 2px}
+.big small{font-size:15px;color:var(--muted)}
+table.mini{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 12px}
+table.mini td{border-bottom:1px solid var(--line);padding:6px 4px}
+table.mini td.n{text-align:right;white-space:nowrap}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin:8px 0 0}
+.shots figure{margin:0}
+.shots img{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 1px 0 var(--line)}
+.shots figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.dbox{background:var(--accent-soft);border-radius:12px;padding:18px 20px}
+.dbox p{margin:0 0 8px}
+.dbox p:last-child{margin:0}
+.refund{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:15px;color:var(--muted)}
+html[lang="ja"] .hero h1{max-width:none}
+.card.lu{text-decoration:none;color:var(--ink)}.card.lu:hover{border-color:var(--accent)}
+.card.lu h3{font-size:22px}.card.lu .more{margin-top:12px;font-size:15px;color:var(--accent);font-weight:600}
+.tag{font-size:12px;letter-spacing:.1em;color:var(--accent);font-weight:600}
+section .two h2{margin:6px 0 14px}
+.who{font-size:15px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px}.who b{color:var(--ink)}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.card.eff h3{font-size:21px;margin:6px 0 8px}
+.ex{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+.card.eff .say{margin:6px 0 10px;font-size:15px;line-height:1.7}.card.eff .big small{display:block;font-size:14px;color:var(--muted);font-weight:400;margin-bottom:2px}.card.eff .sub{font-size:13px;color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="logo" href="index.html"><span class="mark">塩</span><span class="name">Ambai<small>Lab</small></span></a>
+  <nav><a href="#lineup">ラインナップ</a><a href="#report">報告資料</a><a href="#flow">お申し込みの流れ</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div class="eyebrow">お店の運営シミュレーター</div>
+  <h1>人と席と設備の<br>ちょうどいい塩梅がわかる。</h1>
+  <p class="lead">見本はパスタ屋ですが カフェ・定食屋・ラーメン屋など 料理を出す多くのお店で使えます。お店の数字に合わせてお作りします。</p>
+  <a class="btn primary" href="#lineup">ラインナップを見る</a><a class="btn ghost" href="demo/premium.html">見本で試す</a>
+</div>
+
+<section id="lineup"><div class="wrap">
+  <h2>3つのラインナップ</h2>
+  <p class="sub">どの版も お店の数字を入れたお店用のアプリと お店の名前入りの報告資料（PDF）をお渡しします。ちがいは 自分で変えられる数字と 計算の深さです。<a href="compare.html">くわしいちがいの表 →</a></p>
+  <div class="grid">
+    <a class="card lu" href="#basic"><span class="tag">ベーシック</span><h3>人数だけ変えられる</h3><span class="price-tag">15,000円<small>（税込）</small></span><span class="more">くわしくはこちら ↓</span></a>
+    <a class="card lu" href="#standard"><span class="tag">スタンダード</span><h3>お客さんの数字も足せる</h3><span class="price-tag">30,000円<small>（税込）</small></span><span class="more">くわしくはこちら ↓</span></a>
+    <a class="card lu" href="#premium"><span class="tag">プレミアム</span><h3>全部の数字を変えられる</h3><span class="price-tag">60,000円<small>（税込）</small></span><span class="more">くわしくはこちら ↓</span></a>
+  </div>
+  <p class="note" style="margin-top:16px">しくみがちがうお店（予約制・宴会・食べ放題など）は <a href="#full">フルオーダー</a> でお作りします。</p>
+</div></section>
+
+<section id="basic"><div class="wrap two">
+  <div>
+    <span class="tag">ベーシック</span>
+    <h2>人数だけ変えられる</h2>
+    <p class="who"><b>こんなお店に</b>：客数や営業時間はほぼ決まっていて 人数だけ試したいお店</p>
+    <p>ベーシックの計算に使う数字を お店に合わせて設定します。お渡ししたあとは 時間帯ごとの厨房・ホール・レジの人数を自分で変えて 何度でも試せます。</p>
+    <p><a class="btn ghost" style="margin:0" href="demo/basic.html">ベーシックの見本を試す</a></p>
+    <div class="buy"><span class="price-tag">15,000円<small>（税込）</small></span><a class="btn primary" style="margin:0" href="https://buy.stripe.com/28E4greQy4QTadw7O7cV20i" rel="noopener">お申し込み</a></div>
+  </div>
+  <div class="card eff"><span class="tag">見本のお店で試すと</span><h3>お昼に厨房が1人多い</h3>
+    <p class="say">お昼の厨房が1人多いとわかりました。そこを直すと 利益がこれだけ増えます。</p>
+    <div class="big"><small>利益が 1か月（営業日25日として）</small>+82,500円</div></div>
+</div></section>
+
+<section id="standard"><div class="wrap two">
+  <div>
+    <span class="tag">スタンダード</span>
+    <h2>お客さんの数字も足せる</h2>
+    <p class="who"><b>こんなお店に</b>：日によって客数や混み方が変わるのを 自分で試したいお店</p>
+    <p>スタンダードの計算に使う数字を お店に合わせて設定します。人数に加えて 客数・混む時間・待てる時間・埋まる席の割合を自分で変えられます。前からわかる混む日・すいている日で シフトを分けられます。</p>
+    <p><a class="btn ghost" style="margin:0" href="demo/standard.html">スタンダードの見本を試す</a></p>
+    <div class="buy"><span class="price-tag">30,000円<small>（税込）</small></span><a class="btn primary" style="margin:0" href="https://buy.stripe.com/fZubIT8sa5UXclE6K3cV20j" rel="noopener">お申し込み</a></div>
+  </div>
+  <div class="card eff"><span class="tag">見本のお店で試すと</span><h3>日によってシフトを分ける</h3>
+    <p class="say">日によっていちばん儲かる人数がちがうとわかりました。すいている日・ふつうの日・混む日でシフトを分けると 利益がこれだけ増えます。</p>
+    <table class="mini"><tr><td>すいている日（客数2割少ない）</td><td class="n">+9,787円</td></tr><tr><td>ふつうの日</td><td class="n">+6,842円</td></tr><tr><td>混む日（客数2割多い）</td><td class="n">+10,711円</td></tr></table>
+    <div class="big"><small>利益が 1か月（営業日25日として）</small>+213,782円</div></div>
+</div></section>
+
+<section id="premium"><div class="wrap two">
+  <div>
+    <span class="tag">プレミアム</span>
+    <h2>全部の数字を変えられる</h2>
+    <p class="who"><b>こんなお店に</b>：これからお店を開く人や 席や設備まで見直したいお店</p>
+    <p>プレミアムの計算に使う数字を お店に合わせて設定します。営業時間・席・メニューごとの時間と値段・鍋やコンロの数・何人組で来るかまで 全部を自分で変えられます。損のまとめと直し方も出ます。</p>
+    <p><a class="btn ghost" style="margin:0" href="demo/premium.html">プレミアムの見本を試す</a></p>
+    <div class="buy"><span class="price-tag">60,000円<small>（税込）</small></span><a class="btn primary" style="margin:0" href="https://buy.stripe.com/7sY28j7o6abdetM6K3cV20k" rel="noopener">お申し込み</a></div>
+  </div>
+  <div class="card eff"><span class="tag">見本のお店で試すと</span><h3>人数・鍋・席を3つとも直す</h3>
+    <p class="say">人が多い・パスタ鍋が足りない・3人組が座れる席がない の3つの損がわかりました。3つとも直すと 利益がこれだけ増えます。</p>
+    <div class="big"><small>利益が 1か月（営業日25日として）</small>+613,475円</div>
+    <p class="sub">パスタ鍋を2台に・4人がけを1卓増やす・いちばん儲かるシフトにしたとき</p>
+    <p style="font-size:14px;color:var(--muted);margin:8px 0 0">鍋とテーブルを買うお金は入っていません。</p></div>
+</div>
+<div class="wrap"><p class="note" style="margin-top:22px">効果の金額は 見本のお店での試算です。1日の差に 営業日25日（週1日休み）をかけて1か月の目安にしています。お店によって効果はちがい 同じ金額をお約束するものではありません。</p></div>
+</section>
+
+<section id="full"><div class="wrap two">
+  <div>
+    <span class="tag">フルオーダー</span>
+    <h2>しくみがちがうお店に</h2>
+    <p>上の3つは 料理を出して席で食べてもらうお店向けです。しくみがちがうお店は お店に合わせて作ります。</p>
+    <div class="buy"><span class="price-tag">100,000円〜<small>（お見積もり）</small></span><a class="btn ghost" style="margin:0" href="#" aria-disabled="true">相談する（準備中）</a></div>
+  </div>
+  <div class="card"><ul class="ex" style="margin:0"><li>予約制で時間ごとに人が入るお店（美容院・クリニック・整体・歯医者）</li><li>コースや宴会でお客さんが一斉に来るお店</li><li>食べ放題・ビュッフェ</li><li>焼肉など 席で自分で焼いて長くいるお店</li><li>洗車・車の整備など 1台ずつ順番に作業するお店</li></ul></div>
+</div></section>
+
+<section id="report"><div class="wrap">
+  <h2>報告資料の見本</h2>
+  <p class="sub">お店の名前入りの報告資料（PDF）をお付けします。ここでは見本のお店の 表紙と1ページ目をお見せします。上の版ほど ページが増えます（ベーシック3ページ・スタンダード4ページ・プレミアム5ページ）。</p>
+  <div class="shots">
+    <figure><img src="img/report-1.jpg" alt="報告資料の表紙の見本。見本のパスタ屋 様"><figcaption>表紙</figcaption></figure>
+    <figure><img src="img/report-2.jpg" alt="報告資料の1ページ目の見本。いちばん儲かるシフトと今の差"><figcaption>1ページ目：いちばん儲かるシフトと 今の差</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <h2>お申し込みの流れ</h2>
+  <p class="sub">買った時点で数字がそろっていなくても大丈夫です。数字がそろってから いつでも入れてください。</p>
+  <div class="steps">
+    <div class="step"><h3>お申し込み</h3><p>版を選んで お支払いの画面でお店の名前を入れてください。会社名ではなく店名を入れてください。報告資料にそのまま入ります。</p></div>
+    <div class="step"><h3>数字を入れる</h3><p>メールで届くリンクから お店の数字を入れます。初期値が入っているので ちがうところだけ直せば大丈夫です。途中で保存できます。</p></div>
+    <div class="step"><h3>お届け</h3><p>数字をいただいてから3営業日以内に お店用のアプリと報告資料と お店の数字のファイルのダウンロード用リンクをお送りします。リンクは3日で消えるので 3日以内に保存してください。</p></div>
+    <div class="step"><h3>直し</h3><p>入れた数字にまちがいがあったときは 納品から3日以内にご連絡ください。1回は無料で直します。</p></div>
+  </div>
+</div></section>
+
+<section id="data"><div class="wrap two">
+  <div>
+    <h2>お店の数字の扱い</h2>
+    <div class="dbox">
+      <p><b>いただくもの</b>：営業時間・席・客数・料理の時間・値段・時給などのお店の数字です。</p>
+      <p><b>名前を付けません</b>：数字にはお店の名前を付けず 注文番号だけで扱います。お店の大事な数字なので もし外に出ても どのお店のものかわからないようにしています。</p>
+      <p><b>3日で消します</b>：納品から3日たったら消します。いらなくなった数字を持ち続けないためです。</p>
+    </div>
+    <p class="refund">お店に合わせて作るため返金はできません。使えるか心配なときは お申込みの前にご相談ください。</p>
+  </div>
+  <div class="def">
+    <b>塩梅（Ambai）</b>
+    <p>ちょうどいい加減のこと。人が多すぎても少なすぎても 席や設備が足りなくても お店は儲かりません。お店の数字で計算して ちょうどいいところを探します。</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <div><a href="#lineup">ラインナップ</a><a href="#flow">お申し込みの流れ</a><a href="tokushoho.html">特定商取引法にもとづく表記</a><a href="privacy.html">プライバシー</a><a href="https://mendomilab.com/ja/">Mendomi Lab</a></div>
+  <div>Ambai Lab は A&amp;T Works のプロジェクトです</div>
+  <div>© 2026 Ambai Lab</div>
+</div></footer>
+</body>
+</html>
