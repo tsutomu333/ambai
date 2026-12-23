@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambai Lab お店の数字の入力</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e4dfd6;--paper:#faf7f2;--card:#fff;--accent:#94405f;--soft:#f5e6ec;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 var(--sans);overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+
+<style>
+header.site{border-bottom:1px solid var(--line)}
+header.site .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo .mark{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:15px}
+.logo .name{font-family:var(--serif);font-size:22px;letter-spacing:.02em}
+.logo .name small{font-family:var(--sans);font-size:12px;color:var(--muted);margin-left:6px;letter-spacing:.08em;text-transform:uppercase}
+.plan{font-size:13px;padding:5px 12px;border-radius:999px;background:var(--soft);color:var(--accent);font-weight:700}
+</style>
+<header class="site"><div class="wrap">
+ <a class="logo" href="/"><span class="mark">塩</span><span class="name">Ambai<small>Lab</small></span></a>
+ <span class="plan" id="planTag"></span>
+</div></header>
+
+<style>
+.intro{padding-top:28px;padding-bottom:8px}
+.intro h1{font-family:var(--serif);font-weight:500;font-size:clamp(26px,5vw,34px);line-height:1.25;margin:0 0 10px}
+.intro p{margin:0 0 8px;color:var(--muted);font-size:15px}
+.prog{display:flex;gap:6px;margin:18px 0 6px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog i.on{background:var(--accent)}
+.dbox{background:var(--soft);border-radius:10px;padding:12px 14px;margin:6px 0 14px;font-size:14px;line-height:1.7}.dbox p{margin:0 0 4px;color:var(--ink)}.dbox .dh{font-weight:600;color:var(--accent)}.dbox b{font-weight:600}
+.imp{font-size:14px}.implink{color:var(--accent);text-decoration:underline;cursor:pointer}.impmsg{font-size:14px;color:var(--accent);min-height:1em}
+.stepname{font-size:14px;color:var(--muted);margin:0 0 4px}
+</style>
+<section class="wrap intro">
+ <h1>お店の数字を入れてください</h1>
+ <div class="dbox"><p class="dh">お店の数字の扱い</p>
+  <p><b>いただくもの</b>：営業時間・席・客数・料理の時間・値段・時給などのお店の数字です。</p>
+  <p><b>名前を付けません</b>：数字にはお店の名前を付けず 注文番号だけで扱います。お店の大事な数字なので もし外に出ても どのお店のものかわからないようにしています。</p>
+  <p><b>3日で消します</b>：納品から3日たったら消します。いらなくなった数字を持ち続けないためです。</p></div>
+ <p>うすく出ている数字は 初期値です。お店とちがうところだけ直してください。わからない欄は 空けたままで大丈夫です（初期値で作ります）。</p>
+ <p>入れた数字は このブラウザに自動で保存されます。途中で閉じても 同じリンクから続きを入れられます。</p>
+ <p class="imp">作り直しのときは <label class="implink">前回お返しした数字のファイルを読み込む<input type="file" id="impFile" accept=".json,application/json" hidden></label></p>
+ <p class="impmsg" id="impMsg" aria-live="polite"></p>
+ <div class="prog" id="prog"></div>
+ <p class="stepname" id="stepName"></p>
+</section>
+
+<style>
+form{padding-top:6px;padding-bottom:40px}
+fieldset{border:0;margin:0;padding:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px;margin:0 0 16px}
+.box h2{font-family:var(--serif);font-weight:500;font-size:22px;margin:0 0 4px}
+.box .hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+label.f span.u{font-size:12px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid #cfc8bc;border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input::placeholder{color:#b6ada0}
+input:focus,select:focus{outline:3px solid var(--soft);border-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:0 0 8px}
+.row > *{flex:1 1 110px}
+.row .x{flex:0 0 auto}
+#menus .row,#eqs .row{border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:12px}
+.addbtn,.x{font:inherit;font-size:14px;border:1px dashed var(--accent);color:var(--accent);background:transparent;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+.x{border-style:solid;border-color:#cfc8bc;color:var(--muted)}
+details.more{margin-top:12px}
+details.more summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;min-height:32px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:10px}
+.slots label{font-size:12px}
+.sum{font-size:13px;color:var(--muted);margin:6px 0 0}
+.sum.bad{color:#b3261e;font-weight:700}
+.shift{width:100%;border-collapse:collapse;font-size:14px}
+.shift th,.shift td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+.shift th:first-child,.shift td:first-child{text-align:left}
+.shift input{min-height:40px;padding:6px;text-align:center}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.btn{font:inherit;font-weight:700;font-size:16px;border-radius:999px;padding:12px 22px;min-height:48px;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.saved{font-size:13px;color:var(--muted);text-align:right;margin:8px 0 0;min-height:1.2em}
+.warn{background:#fff4c2;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+.warn li{margin:4px 0}
+.ok{background:#e3f5e9;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+.conf{width:100%;border-collapse:collapse;font-size:15px}
+.conf td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.conf td:first-child{color:var(--muted);width:42%}
+.conf .def{color:#a39886;font-size:12px;margin-left:6px}
+.privacy{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+</style>
+<main class="wrap"><form id="f" novalidate>
+ <div id="steps"></div>
+ <div class="nav">
+  <button type="button" class="btn" id="back">← もどる</button>
+  <button type="button" class="btn primary" id="next">つぎへ →</button>
+ </div>
+ <p class="saved" id="saved" aria-live="polite"></p>
+</form></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search);
+const PLAN=Q.get("plan")||""; const ORDER=Q.get("id")||"";
+const API="https://ambai.tkg1-11-14.workers.dev";
+const VALID=/^cs_live_[A-Za-z0-9]{10,200}$/.test(ORDER)&&["basic","standard","premium"].includes(PLAN);
+let LOCKED=false;
+const PLAN_NAME={basic:"ベーシック",standard:"スタンダード",premium:"プレミアム"};
+
+// 初期値（見本のパスタ屋）
+const D={start:"10:00",close:"20:00",lo:"19:40",counter:8,tables:[[2,3]],total:122,shape:"both",
+ pat:10,patNoon:5,patMid:15,patNight:15,fillC:90,fill2:75,fill4:65,
+ lead:8,cook:1.5,batch:3,take:60,serve:20,clean:60,pay:60,wash:0,eat:15,
+ price:1200,mat:360,wk:1100,wh:1100,wr:1100,ww:1100,
+ blocks:["10:00","11:00","14:00","17:00"],crew:[[1,1,0],[3,3,1],[1,1,0],[2,2,1]],
+ grp:[50,35,10,5],
+ menus:[["トマト系パスタ",40,8,1.5,3,1,1100,320],["クリーム系パスタ",35,8.5,2,3,1,1400,450],["オイル系パスタ",25,7.5,1.5,3,1,1080,300]],
+ eqs:[["パスタ鍋",2,3]]};
+
+const KEY=()=>"ambai-form-"+ORDER+"-"+PLAN;
+let S={}; try{S=JSON.parse(localStorage.getItem(KEY())||"{}")}catch(e){S={}}
+let step=0;
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const v=k=>S[k]??"";
+const num=(k,lab,unit,ph,attrs="")=>`<label class="f">${lab}${unit?` <span class="u">（${unit}）</span>`:""}<input inputmode="decimal" data-k="${k}" id="i_${k}" value="${esc(v(k))}" placeholder="${esc(ph)}" ${attrs}></label>`;
+const time=(k,lab,ph)=>`<label class="f">${lab}<input type="time" step="1800" data-k="${k}" id="i_${k}" value="${esc(v(k)||"")}" ${v(k)?"":`data-ph="${ph}"`}></label>`;
+
+const STEPS=[
+ {name:"営業時間と席",html:()=>`<div class="box"><h2>営業時間</h2><p class="hint">いつもの1日の営業時間です。</p><div class="g">
+   ${time("start","開店",D.start)}${time("close","閉店",D.close)}${time("lo","ラストオーダー",D.lo)}</div>
+   <p class="sum">空けておくと ${D.start}〜${D.close}（ラストオーダー ${D.lo}）で作ります。</p></div>
+  <div class="box"><h2>席</h2><p class="hint">カウンターの席の数と テーブルの形と数です。</p>
+   <div class="g">${num("counter","カウンター","席",D.counter)}</div>
+   <p class="hint" style="margin:14px 0 6px">テーブル</p><div id="tbl"></div>
+   <button type="button" class="addbtn" id="addT">＋ テーブルの形を足す</button></div>`},
+ {name:"お客さん",html:()=>`<div class="box"><h2>1日のお客さんの数</h2><p class="hint">ふつうの日の だいたいの人数です。</p>
+   <div class="g">${num("total","1日の客数","人",D.total)}
+   <label class="f">混み方<select data-k="shape" id="i_shape">${[["both","昼も夜も混む"],["noon","昼が混む"],["night","夜が混む"]].map(([a,b])=>`<option value="${a}" ${ (v("shape")||D.shape)===a?"selected":""}>${b}</option>`).join("")}</select></label></div>
+   <details class="more"><summary>30分ごとの人数がわかるときはこちら</summary><p class="sum">レジの記録などで 30分ごとの人数がわかれば入れてください。空けた時間は 混み方から割りふります。</p><div class="slots" id="slots"></div></details></div>
+  <div class="box"><h2>待てる時間</h2><p class="hint">満席のとき お客さんが外で何分くらい待って帰るか。だいたいで大丈夫です。</p>
+   <div class="g">${PLAN==="basic"?num("pat","待てる時間","分",D.pat):num("patNoon","昼（11:00〜14:00）","分",D.patNoon)+num("patMid","昼と夜のあいだ","分",D.patMid)+num("patNight","夜（17:00〜）","分",D.patNight)}</div></div>
+  ${PLAN==="premium"?`<div class="box"><h2>何人組で来るか</h2><p class="hint">来る組の数で数えた割合です（例：1人50％＝来る組の半分が1人のお客さん）。合計で100％にしてください。</p>
+   <div class="g">${num("g1","1人","％",D.grp[0])}${num("g2","2人","％",D.grp[1])}${num("g3","3人","％",D.grp[2])}${num("g4","4人","％",D.grp[3])}</div><p class="sum" id="gsum"></p></div>`:
+  `<div class="box"><h2>混んだときに埋まる席の割合</h2><p class="hint">2人がけに1人で座るなど 組の都合で空いてしまう席の分です。わからなければ空けてください。</p>
+   <div class="g">${num("fillC","カウンター","％",D.fillC)}${num("fill2","2人がけ","％",D.fill2)}${num("fill4","4人がけ以上","％",D.fill4)}</div></div>`}`},
+ {name:"料理と作業",html:()=>`${PLAN==="premium"?`<div class="box"><h2>メニュー</h2><p class="hint">よく出るものを5品まで。似たものは1つにまとめて大丈夫です。割合は合計で100％にしてください。</p><div id="menus"></div><button type="button" class="addbtn" id="addM">＋ メニューを足す</button><p class="sum" id="msum"></p></div>
+   <div class="box"><h2>設備</h2><p class="hint">ゆでる 揚げるなど 手を離して待つときに使うものを3つまで（例：パスタ鍋・フライヤー）。</p><div id="eqs"></div><button type="button" class="addbtn" id="addE">＋ 設備を足す</button></div>`:
+  `<div class="box"><h2>料理の時間</h2><p class="hint">1皿のときの時間です。</p><div class="g">
+   ${num("lead","注文から出るまで","分",D.lead)}${num("cook","そのうち手を動かす時間","分",D.cook)}${num("batch","まとめて作れる皿の数","皿",D.batch)}</div></div>`}
+  <div class="box"><h2>ホールとレジの作業</h2><p class="hint">1組あたりの時間です。わからなければ空けてください。</p><div class="g">
+   ${num("take","案内と注文","秒",D.take)}${num("serve","料理を運ぶ","秒",D.serve)}${num("clean","片付け","秒",D.clean)}${num("pay","会計","秒",D.pay)}${num("eat","食事","分",D.eat)}${num("wash","洗い物（1人分・洗い場がなければ0）","秒",D.wash)}</div></div>`},
+ {name:"お金と人",html:()=>`<div class="box"><h2>お金</h2><div class="g">
+   ${PLAN==="premium"?`<p class="hint" style="grid-column:1/-1">売値と材料費は 3の「メニュー」で 料理ごとに入れます。</p>`:`${num("price","客単価（1人）","円",D.price)}${num("mat","材料費（1人）","円",D.mat)}`}</div></div>
+  <div class="box"><h2>時給</h2><div class="g">${num("wk","厨房","円",D.wk)}${num("wh","ホール","円",D.wh)}${num("wr","レジ","円",D.wr)}${num("ww","洗い場","円",D.ww)}</div></div>
+  <div class="box"><h2>いまのシフト</h2><p class="hint">いまの人数を入れると「いまのシフトとの差」が出せます。区切りの時刻から次の区切りまでの人数です。</p>
+   <div style="overflow-x:auto"><table class="shift"><thead><tr><th>区切り</th><th>厨房</th><th>ホール</th><th>レジ</th></tr></thead><tbody>
+   ${D.blocks.map((b,i)=>`<tr><td><input type="time" step="1800" data-k="b${i}" value="${esc(v("b"+i))}" data-ph="${b}" aria-label="区切り${i+1}の時刻"></td>${[0,1,2].map(j=>`<td><input inputmode="numeric" data-k="c${i}_${j}" value="${esc(v(`c${i}_${j}`))}" placeholder="${D.crew[i][j]}" aria-label="区切り${i+1} ${["厨房","ホール","レジ"][j]}"></td>`).join("")}</tr>`).join("")}
+   </tbody></table></div></div>`},
+ {name:"確認して送る",html:()=>`<div id="check"></div><div class="box"><h2>入れた数字</h2><p class="hint">灰色の「初期値」とあるものは 空けたままの欄です。初期値で作ります。</p><table class="conf" id="conf"></table></div>
+   <div class="box"><h2>送る</h2><p class="hint">送ったあとも このリンクから直せます。作り始めたら直せなくなるので そのときはご連絡ください。</p><button type="button" class="btn primary" id="send">この数字で送る</button><p class="sum" id="sendMsg"></p></div>`}
+];
+
+function rowsT(){const L=S.tables||D.tables.map(r=>r.slice()); return L;}
+function drawTables(){const el=$("tbl"); if(!el) return; const L=S.tables||null;
+ el.innerHTML=(L||[[null,null]]).map((r,i)=>`<div class="row"><label class="f">何人がけ<input inputmode="numeric" data-t="${i}" data-c="0" value="${esc(r[0]??"")}" placeholder="${D.tables[i]?D.tables[i][0]:""}"></label><label class="f">何卓<input inputmode="numeric" data-t="${i}" data-c="1" value="${esc(r[1]??"")}" placeholder="${D.tables[i]?D.tables[i][1]:""}"></label>${i>0?`<button type="button" class="x" data-del="${i}" aria-label="この形を消す">消す</button>`:""}</div>`).join("");
+ el.querySelectorAll("input").forEach(x=>x.oninput=()=>{const L=S.tables||[[null,null]]; L[+x.dataset.t][+x.dataset.c]=x.value===""?null:x.value; S.tables=L; save();});
+ el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.tables.splice(+b.dataset.del,1); save(); drawTables();});
+}
+function listEd(id,key,def,cols,max){const el=$(id); if(!el) return; const L=S[key]||def.map(r=>r.map(()=>null));
+ el.innerHTML=L.map((r,i)=>`<div class="row">${cols.map((c,j)=>c.sel?`<label class="f">${c.l}<select data-i="${i}" data-j="${j}">${c.sel().map((o,k)=>`<option value="${k+1}" ${(+(r[j]??def[i]?.[j]??1))===k+1?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`:`<label class="f">${c.l}<input ${c.t?"":'inputmode="decimal"'} data-i="${i}" data-j="${j}" value="${esc(r[j]??"")}" placeholder="${esc(def[i]?.[j]??"")}"></label>`).join("")}${i>0?`<button type="button" class="x" data-del="${i}">消す</button>`:""}</div>`).join("");
+ const upd=()=>{S[key]=L; save(); sums();};
+ el.querySelectorAll("input,select").forEach(x=>x.oninput=x.onchange=()=>{L[+x.dataset.i][+x.dataset.j]=x.value===""?null:x.value; upd();});
+ el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1); S[key]=L; save(); listEd(id,key,def,cols,max);});
+ return L;
+}
+const MCOLS=[{l:"名前",t:1},{l:"割合（％）"},{l:"出るまで（分）"},{l:"手を動かす（分）"},{l:"まとめて（皿）"},{l:"使う設備",sel:()=>((S.eqs||D.eqs).map((e,i)=>e[0]||D.eqs[i]?.[0]||`設備${i+1}`)).concat(["使わない"])},{l:"売値（円）"},{l:"材料費（円）"}];
+const ECOLS=[{l:"名前",t:1},{l:"台数"},{l:"1台に入る皿の数"}];
+function drawSlots(){const el=$("slots"); if(!el) return; const st=hm(v("start")||D.start), cl=hm(v("close")||D.close); const n=Math.max(1,Math.ceil((cl-st)/30));
+ el.innerHTML=Array.from({length:n},(_,i)=>{const t=st+i*30; return `<label class="f">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}<input inputmode="numeric" data-k="s${i}" value="${esc(v("s"+i))}"></label>`;}).join("");
+ bind(el);}
+const hm=s=>{const [h,m]=String(s).split(":").map(Number); return h*60+(m||0);};
+function sums(){ if($("gsum")){const t=[1,2,3,4].reduce((a,i)=>a+(+(v("g"+i)!==""?v("g"+i):D.grp[i-1])),0); $("gsum").textContent=`合計 ${t}％`; $("gsum").className="sum"+(t!==100?" bad":"");}
+ if($("msum")){const L=S.menus||D.menus.map(r=>r.map(()=>null)); const t=L.reduce((a,r,i)=>a+(+(r[1]??D.menus[i]?.[1]??0)),0); $("msum").textContent=`割合の合計 ${t}％`; $("msum").className="sum"+(t!==100?" bad":"");}}
+function bind(root){root.querySelectorAll("[data-k]").forEach(x=>{
+  if(x.type==="time"&&!x.value&&x.dataset.ph){x.addEventListener("focus",()=>{if(!x.value)x.value=x.dataset.ph;},{once:true});}
+  x.oninput=x.onchange=()=>{S[x.dataset.k]=x.value; save(); sums(); if(x.dataset.k==="start"||x.dataset.k==="close") drawSlots();};});}
+let dirty=false;
+async function push(submit){ if(!VALID||LOCKED) return true; if(!submit&&!dirty) return true;
+ try{const r=await fetch(API+(submit?"/order/submit":"/order")+"?id="+encodeURIComponent(ORDER)+"&plan="+PLAN,{method:submit?"POST":"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S),keepalive:true});
+  const j=await r.json().catch(()=>({})); if(r.status===423){LOCKED=true; showLocked(); return false;} if(!r.ok) throw new Error(j.error||r.status); dirty=false; return true;}
+ catch(e){ $("saved").textContent="インターネットにつながらず 保存できませんでした。このブラウザには残っています。"; return false;} }
+function showLocked(){ $("steps").innerHTML=`<div class="box"><h2>この注文は作り始めています</h2><p>数字を直したいときは takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") push(false); });
+let tmr; function save(){ dirty=true;try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){} clearTimeout(tmr); $("saved").textContent="保存しました"; tmr=setTimeout(()=>$("saved").textContent="",1500);}
+
+$("impFile").onchange=e=>{const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{let d=null; try{d=JSON.parse(r.result)}catch(x){} 
+ if(!d||d.kind!=="ambai-store-numbers"||typeof d.S!=="object"){$("impMsg").textContent="このファイルは読み込めませんでした。お返しした数字のファイルを選んでください。"; return;}
+ if(d.plan!==PLAN){$("impMsg").textContent=`このファイルは${PLAN_NAME[d.plan]||"別の版"}の数字です。${PLAN_NAME[PLAN]}のフォームでは読み込めません。`; return;}
+ S=d.S; save(); step=0; render(); $("impMsg").textContent="前回の数字を読み込みました。変えたいところだけ直してください。";}; r.readAsText(f); e.target.value="";};
+function render(){
+ $("prog").innerHTML=STEPS.map((_,i)=>`<i class="${i<=step?"on":""}"></i>`).join("");
+ $("stepName").textContent=`${step+1} / ${STEPS.length}　${STEPS[step].name}`;
+ $("steps").innerHTML=STEPS[step].html();
+ bind($("steps")); drawTables(); drawSlots();
+ if($("addT")) $("addT").onclick=()=>{S.tables=S.tables||[[null,null]]; S.tables.push([null,null]); save(); drawTables();};
+ if($("menus")){listEd("menus","menus",D.menus,MCOLS,5); $("addM").onclick=()=>{S.menus=S.menus||D.menus.map(r=>r.map(()=>null)); if(S.menus.length<5){S.menus.push([null,null,null,null,null,null,null,null]); save(); listEd("menus","menus",D.menus,MCOLS,5);}};}
+ if($("eqs")){listEd("eqs","eqs",D.eqs,ECOLS,3); $("addE").onclick=()=>{S.eqs=S.eqs||D.eqs.map(r=>r.map(()=>null)); if(S.eqs.length<3){S.eqs.push([null,null,null]); save(); listEd("eqs","eqs",D.eqs,ECOLS,3);}};}
+ sums();
+ $("back").disabled=step===0; $("next").style.visibility=step===STEPS.length-1?"hidden":"visible";
+ if(step===STEPS.length-1) confirm_();
+ window.scrollTo({top:0});
+}
+const val=(k,d)=>{const x=v(k); return x===""?{v:d,def:true}:{v:x,def:false};};
+function checks(){const W=[]; const g=(k,d)=>{const x=val(k,d); return x.def?d:Number(x.v);};
+ const st=hm(val("start",D.start).v), cl=hm(val("close",D.close).v), lo=hm(val("lo",D.lo).v);
+ if(cl<=st) W.push("閉店が開店より前になっています。");
+ if(lo>cl||lo<st) W.push("ラストオーダーが営業時間の外になっています。");
+ const tot=g("total",D.total); if(!(tot>=1&&tot<=3000)) W.push(`1日の客数（${tot}人）が多すぎるか少なすぎます。`);
+ if(PLAN!=="premium"){const pr=g("price",D.price), mt=g("mat",D.mat); if(!(pr>=100&&pr<=30000)) W.push(`客単価（${pr}円）を確かめてください。`); if(mt>=pr) W.push("材料費が客単価より高くなっています。");}
+ else{const L=S.menus||D.menus.map(r=>r.map(()=>null)); L.forEach((r,i)=>{const nm=r[0]??D.menus[i]?.[0]??`${i+1}品目`, pr=+(r[6]??D.menus[i]?.[6]??D.price), mt=+(r[7]??D.menus[i]?.[7]??D.mat); if(!(pr>=100&&pr<=30000)) W.push(`${nm}の売値（${pr}円）を確かめてください。`); if(mt>=pr) W.push(`${nm}の材料費が売値より高くなっています。`);});}
+ for(const [k,n] of [["wk","厨房"],["wh","ホール"],["wr","レジ"],["ww","洗い場"]]){const w=g(k,D[k]); if(!(w>=800&&w<=5000)) W.push(`${n}の時給（${w}円）を確かめてください。`);}
+ if(PLAN!=="premium"){const ld=g("lead",D.lead), ck=g("cook",D.cook); if(ck>ld) W.push("手を動かす時間が 出るまでの時間より長くなっています。"); if(!(ld>0&&ld<=60)) W.push(`料理が出るまでの時間（${ld}分）を確かめてください。`);}
+ else{const t=[1,2,3,4].reduce((a,i)=>a+g("g"+i,D.grp[i-1]),0); if(t!==100) W.push(`何人組で来るかの合計が ${t}％です。100％にしてください。`);
+  const L=S.menus||D.menus.map(r=>r.map(()=>null)); const mt2=L.reduce((a,r,i)=>a+(+(r[1]??D.menus[i]?.[1]??0)),0); if(mt2!==100) W.push(`メニューの割合の合計が ${mt2}％です。100％にしてください。`);}
+ const seats=g("counter",D.counter)+((S.tables||D.tables).reduce((a,r,i)=>a+(+(r[0]??D.tables[i]?.[0]??0))*(+(r[1]??D.tables[i]?.[1]??0)),0)); if(seats<=0) W.push("席の数が0です。"); if(seats>300) W.push(`席の数（${seats}席）を確かめてください。`);
+ for(const k of Object.keys(S)) if(typeof S[k]==="string"&&S[k]!==""&&!/^(start|close|lo|b\d|shape)$/.test(k)&&isNaN(Number(S[k]))) W.push(`数字でないものが入っています（${S[k]}）。`);
+ return W;}
+function confirm_(){const W=checks();
+ $("check").innerHTML=W.length?`<div class="warn"><b>確かめてほしいところがあります</b><ul>${W.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>このままでも送れます。送ったあと こちらでも確かめます。</div>`:`<div class="ok">ありえない数字は見つかりませんでした。</div>`;
+ const R=[["開店","start",D.start],["閉店","close",D.close],["ラストオーダー","lo",D.lo],["カウンター","counter",D.counter,"席"],["1日の客数","total",D.total,"人"],
+  ...(PLAN==="basic"?[["待てる時間","pat",D.pat,"分"]]:[["待てる時間（昼）","patNoon",D.patNoon,"分"],["待てる時間（あいだ）","patMid",D.patMid,"分"],["待てる時間（夜）","patNight",D.patNight,"分"]]),
+  ...(PLAN==="premium"?[]:[["料理が出るまで","lead",D.lead,"分"],["手を動かす時間","cook",D.cook,"分"]]),
+  ...(PLAN==="premium"?[]:[["客単価","price",D.price,"円"],["材料費","mat",D.mat,"円"]]),["時給（厨房）","wk",D.wk,"円"],["時給（ホール）","wh",D.wh,"円"],["時給（レジ）","wr",D.wr,"円"]];
+ const tb=(S.tables||D.tables).map((r,i)=>`${r[0]??D.tables[i]?.[0]??"?"}人がけ${r[1]??D.tables[i]?.[1]??"?"}卓`).join("・");
+ $("conf").innerHTML=R.map(([l,k,d,u=""])=>{const x=val(k,d); return `<tr><td>${l}</td><td>${esc(x.v)}${u}${x.def?'<span class="def">初期値</span>':""}</td></tr>`;}).join("")+`<tr><td>テーブル</td><td>${esc(tb)}${S.tables?"":'<span class="def">初期値</span>'}</td></tr>`+(PLAN==="premium"?`<tr><td>メニュー</td><td>${esc((S.menus||D.menus.map(r=>r.map(()=>null))).map((r,i)=>{const d=D.menus[i]||[]; return `${r[0]??d[0]??"?"} ${r[1]??d[1]??"?"}%・${r[6]??d[6]??D.price}円・材料費${r[7]??d[7]??D.mat}円`;}).join("／"))}${S.menus?"":'<span class="def">初期値</span>'}</td></tr>`:"");
+ $("send").onclick=async()=>{ $("send").disabled=true; $("sendMsg").textContent="送っています…"; const ok=await push(true); $("send").disabled=false;
+  $("sendMsg").textContent=ok?"受け取りました。3営業日以内に お店用のアプリと報告資料のダウンロード用リンクを メールでお送りします。直したいときは このページから直して もう一度送ってください。":"送れませんでした。少し待ってから もう一度押してください。"; };
+}
+$("next").onclick=()=>{if(step<STEPS.length-1){push(false); step++; render();}};
+$("back").onclick=()=>{if(step>0){push(false); step--; render();}};
+
+$("planTag").textContent=PLAN_NAME[PLAN]||"";
+(async()=>{
+ if(!VALID){ $("steps").innerHTML=`<div class="box"><h2>このページは お申し込みのあとに届くリンクから開いてください</h2><p>お支払いのあと「お店の数字を入れるフォームのご案内」というメールが届きます。そのメールのリンクから開いてください。届かないときは takagi.tsutomu.works@gmail.com までご連絡ください。</p></div>`; $("back").style.display="none"; $("next").style.display="none"; return; }
+ try{ const r=await fetch(API+"/order?id="+encodeURIComponent(ORDER)); const j=await r.json();
+  if(j.found){ if(j.status==="making"||j.status==="delivered"){LOCKED=true;} if(j.data&&Object.keys(j.data).length){ S=j.data; try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){} } }
+ }catch(e){}
+ if(LOCKED){ showLocked(); return; }
+ render();
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>お店の人数シミュレーター スタンダード（確認用）</title>
+<meta name="claude:search" content="お店の人数シミュレータースタンダードの見本。見本のパスタ屋で 厨房・ホール・レジの人数を変えて お客さんの流れと1日の利益を動かして確かめる。自分で変えられる数字とお渡しのときに設定する数字がしるしでわかる。">
+<meta name="claude:search" content="飲食店の1日の営業を30分ごとに動かし 厨房・ホール・レジの人数を時間帯ごとに変えて 待ちや帰るお客さんと利益を比べるシミュレーター。席の図とシフト表があり いちばん儲かるシフトの例と今のシフトとの差を出す。人数シミュレーター スタンダード版の確認用。お客さんの数と待てる時間も変えられる。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+/* Layout: 造りすぎ工場と同じ1本の縦の流れ。上から店の外の行列→客席→厨房・ホール・レジ→お客さん。席は図面のように並べる */
+:root{
+  --bg:#E8ECE6; --surface:#F8F9F6; --fg:#1B221E; --muted:#58645D; --line:#C7CEC6;
+  --tape:#E6AE0B; --tape-ink:#1B221E; --good:#2C8253; --bad:#C2412D; --btn:#1B221E; --btn-fg:#F8F9F6; --stamp:#C8322A;
+  --s-free:#F8F9F6; --s-dirty:#9C7845; --s-order:#E6AE0B; --s-food:#C2412D; --s-eat:#2C8253;
+  --display:"Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#1A201C; --fg:#E6ECE7; --muted:#97A39C; --line:#2D3731;
+  --tape:#E6AE0B; --tape-ink:#151515; --good:#52B381; --bad:#E3634C; --btn:#E6AE0B; --btn-fg:#151515; --stamp:#E8604F;
+  --s-free:#1A201C; --s-dirty:#B98E52; --s-order:#E6AE0B; --s-food:#E3634C; --s-eat:#52B381; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#1A201C; --fg:#E6ECE7; --muted:#97A39C; --line:#2D3731;
+  --tape:#E6AE0B; --tape-ink:#151515; --good:#52B381; --bad:#E3634C; --btn:#E6AE0B; --btn-fg:#151515; --stamp:#E8604F;
+  --s-free:#1A201C; --s-dirty:#B98E52; --s-order:#E6AE0B; --s-food:#E3634C; --s-eat:#52B381; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding-block:24px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.2;margin:0;text-wrap:balance}
+.stage{font-family:var(--num);font-size:.75rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.mission{margin:0}
+.mission b{background:linear-gradient(transparent 60%, color-mix(in srgb,var(--tape) 55%, transparent) 60%)}
+
+.clock{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+.clock .time{font-family:var(--num);font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tape)}
+.clock .profit{font-family:var(--num);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.profit.neg{color:var(--bad)}
+
+.flow{display:flex;flex-direction:column;gap:10px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.box h3{margin:0;font-size:1.05rem;font-weight:700}
+.sub{font-size:.78rem;color:var(--muted)}
+.sub b{white-space:nowrap}
+.sub .warn{color:var(--bad)}
+
+.outside{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center}
+.people{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;min-height:14px}
+.people span{width:10px;height:14px;border-radius:5px 5px 2px 2px;background:var(--muted)}
+.people span.long{background:var(--bad)}
+.stat{text-align:right;font-family:var(--num);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat small{display:block;font-family:var(--body);font-weight:400;font-size:.68rem;color:var(--muted)}
+.stat.bad{color:var(--bad)}
+
+/* 客席：床テープで囲った店内。カウンター8席と2人がけ3卓 */
+.floor{position:relative;padding:16px 12px 12px;border:2px dashed var(--tape);border-radius:2px;display:flex;flex-direction:column;gap:12px}
+.floor::before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;height:6px;background:repeating-linear-gradient(-45deg,var(--tape) 0 7px,var(--tape-ink) 7px 14px)}
+.fhead{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:var(--muted)}
+.counter{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding-bottom:8px;border-bottom:6px solid var(--line)}
+.tables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.table{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border:1px solid var(--line);border-radius:4px}
+.seat{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);background:var(--s-free);transition:background .2s}
+.seat.dirty{background:var(--s-dirty);border-color:var(--s-dirty)}
+.seat.order{background:var(--s-order);border-color:var(--s-order)}
+.seat.food{background:var(--s-food);border-color:var(--s-food)}
+.seat.eat{background:var(--s-eat);border-color:var(--s-eat)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
+
+.role{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.work{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:.72rem;color:var(--muted)}
+.dots{display:flex;gap:3px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--good)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;height:40px;font-size:1.3rem;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--fg);line-height:1;cursor:pointer;font-family:var(--body)}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{min-width:64px;text-align:center;font-family:var(--num);font-weight:600;font-size:1.3rem;line-height:1.1}
+.stepper output small{display:block;font-family:var(--body);font-size:.68rem;font-weight:400;color:var(--muted)}
+button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+
+.guests{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center}
+
+.ledger{width:100%;border-collapse:collapse;font-size:.9rem}
+.ledger td{padding:6px 0;border-bottom:1px solid var(--line)}
+.ledger td:last-child{text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+.ledger tr.total td{border-bottom:none;font-weight:700;font-size:1.05rem;padding-top:10px}
+.ledger .minus{color:var(--muted)}
+.ledger small{font-size:.72rem;line-height:1.4}
+
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.primary{flex:1 1 200px;padding:14px 18px;border:none;border-radius:6px;background:var(--btn);color:var(--btn-fg);font-family:var(--body);font-weight:700;font-size:1rem;cursor:pointer}
+.primary:disabled{opacity:.4;cursor:default}
+.ghost{flex:0 1 auto;padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);font-family:var(--body);font-size:.9rem;cursor:pointer}
+.ghost[aria-pressed="true"]{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+
+.result{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.grade{display:flex;align-items:center;gap:16px}
+.grade .letter{font-family:var(--display);font-size:3.4rem;line-height:1;width:72px;height:72px;flex:none;display:grid;place-items:center;border:3px solid currentColor;border-radius:50%}
+.grade .letter.S,.grade .letter.A{color:var(--good)}
+.grade .letter.C{color:var(--bad)}
+.grade p{margin:0}
+.grade .big{font-family:var(--num);font-size:1.5rem;font-weight:600}
+.grade .note{color:var(--muted);font-size:.8rem}
+.lesson{border-top:1px solid var(--line);padding-top:12px}
+.lesson h4{margin:0 0 4px;font-size:1rem}
+.lesson p{margin:0;font-size:.9rem;max-width:62ch}
+.lesson a{color:var(--fg);font-weight:700}
+.neck{width:100%;border-collapse:collapse;font-size:.85rem}
+.neck td{padding:5px 0;border-bottom:1px solid var(--line)}
+.neck td.r{text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums;width:5em}
+.neck td.barc{width:40%;padding-left:10px}
+.neck .nb{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.neck .nb i{display:block;height:100%;background:var(--muted)}
+.neck tr.is td{font-weight:700}
+.neck tr.is .nb i{background:var(--bad)}
+
+details.info{font-size:.88rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+details.info summary{cursor:pointer;font-weight:700}
+details.info ul{padding-left:1.2em;margin:8px 0 2px;display:flex;flex-direction:column;gap:4px}
+
+.titleblock{display:grid;gap:1px;background:var(--fg);border:2px solid var(--fg);margin-top:8px;
+  grid-template-columns:repeat(3,minmax(0,1fr)) 96px;
+  grid-template-areas:"name name name seal" "no rev date seal" "des stg tt seal"}
+.titleblock .cell{padding:6px 8px;background:var(--surface);min-width:0}
+.titleblock .cell > span{display:block;font-size:.62rem;letter-spacing:.12em;color:var(--muted)}
+.titleblock .cell b{display:block;font-family:var(--num);font-weight:600;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titleblock .cell.name b{font-family:var(--display);font-weight:400;font-size:1.05rem}
+.tb-name{grid-area:name}.tb-no{grid-area:no}.tb-rev{grid-area:rev}.tb-date{grid-area:date}.tb-des{grid-area:des}.tb-stg{grid-area:stg}.tb-tt{grid-area:tt}
+.titleblock .seal{grid-area:seal;display:flex;flex-direction:column;padding:0}
+.titleblock .seal > span{padding:6px 8px;text-align:center;border-bottom:1px solid var(--fg)}
+.titleblock .seal .stampbox{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0}
+.hanko{width:66px;height:66px;border:3px solid var(--stamp);border-radius:50%;color:var(--stamp);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);line-height:1;opacity:.9;position:relative}
+.hanko::after{content:"";position:absolute;inset:3px;border:1px solid var(--stamp);border-radius:50%}
+.hanko .k{font-family:var(--display);font-size:1.5rem}
+.hanko .v{font-family:var(--num);font-weight:600;font-size:.7rem;margin-top:3px}
+@media (max-width:420px){.titleblock{grid-template-columns:repeat(2,minmax(0,1fr)) 88px;
+  grid-template-areas:"name name seal" "no rev seal" "date des seal" "stg tt seal"}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.cwrap{overflow-x:auto;margin:6px 0 4px}
+table.cd{border-collapse:collapse;font-size:.8rem;min-width:100%}
+table.cd th,table.cd td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cd{width:100%}
+table.cd th{color:var(--muted);font-weight:700}
+table.cd .fl{display:block}
+table.cd th small,table.cd td small{display:block;font-weight:400;color:var(--muted);font-size:.72rem;line-height:1.4}
+table.cd td{color:var(--fg);font-variant-numeric:tabular-nums}
+table.cd td.r{text-align:right;white-space:nowrap;font-family:var(--num)}
+table.cd td.na{color:var(--muted)}
+table.cd tr.sum td{font-weight:700;border-bottom:none}
+table.cd tr.is td{color:var(--bad)}
+table.cd td:first-child{white-space:nowrap}
+.ch{margin:12px 0 0;font-size:.9rem}
+.cwait{margin:8px 0 2px;color:var(--muted);font-size:.85rem}
+.bkt td:first-child{width:48%;line-height:1.35}.bkt td.barc{width:22%}.bkt small{color:var(--muted)}
+.fr td small{color:var(--muted)}.fr td,.fr th{white-space:nowrap}.fr th small{display:block}.ghost.sm{padding:2px 8px;font-size:.8rem;min-height:0}
+.seat.off{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px);border-style:dashed;opacity:.6}.legend i.offi{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px);border:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<style>
+.editor{background:var(--surface);border:2px solid var(--tape);border-radius:6px;padding:12px 14px;font-size:.88rem}
+.editor summary{cursor:pointer;font-weight:700}
+.editor .note{color:var(--muted);font-size:.78rem;margin:6px 0 0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;margin-top:10px}
+.fgrid label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted)}
+.fgrid input,.fgrid select,.slots input,.editor textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0;width:100%}
+.editor h4{margin:14px 0 0;font-size:.92rem}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.slots label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);font-family:var(--num)}
+.editor .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.editor .row button{padding:10px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-family:var(--body);cursor:pointer}
+.editor .row button.go{background:var(--btn);color:var(--btn-fg);border-color:var(--btn);font-weight:700}
+.editor textarea{min-height:90px;font-family:var(--num);font-size:.75rem;margin-top:8px}
+.msg{margin-top:8px;font-size:.82rem;color:var(--good)}
+.msg.err{color:var(--bad)}
+.counter{grid-template-columns:repeat(var(--cn,8),minmax(0,1fr))}
+.tables{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.table{grid-template-columns:repeat(var(--tc,2),1fr)}
+.seat{max-width:44px;justify-self:center;width:100%}
+/* シフト表 */
+.shift{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.shift h3{margin:0;font-size:1.05rem}
+.shift .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.shift .toggle{padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:.82rem;cursor:pointer;min-height:40px}
+.shift .toggle[aria-pressed="true"]{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.sgrid{overflow-x:auto;margin-top:10px}
+.sgrid table{border-collapse:collapse;font-size:.8rem;width:100%}
+.sgrid th,.sgrid td{padding:4px 2px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.sgrid th{color:var(--muted);font-weight:700;font-family:var(--num);font-size:.72rem}
+.sgrid th.rl,.sgrid td.rl{text-align:left;padding-right:8px;font-family:var(--body);font-size:.82rem;color:var(--fg);position:sticky;left:0;background:var(--surface)}
+.sgrid tr.now td,.sgrid th.now{background:color-mix(in srgb,var(--tape) 22%,var(--surface))}
+.stp{display:inline-flex;align-items:center;gap:2px}
+.stp button{width:28px;height:32px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);font-size:1rem;line-height:1;cursor:pointer;padding:0}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{min-width:18px;font-family:var(--num);font-size:1rem}
+.sgrid.half .stp{flex-direction:column}
+.sgrid.half .stp button{width:40px;height:30px;font-size:1rem}
+.sgrid th{line-height:1.25}
+.shift .sum{margin:8px 0 0;font-size:.82rem;color:var(--muted)}
+.shift .sum b{font-family:var(--num);color:var(--fg)}
+.overtime{font-size:.88rem;border-top:1px solid var(--line);padding-top:12px}
+.overtime b{font-family:var(--num)}
+.cmp td.up{color:var(--good);font-weight:700}
+.cmp td.dn{color:var(--bad);font-weight:700}
+.big2{font-family:var(--num);font-weight:600;font-size:1.3rem}
+.slotlist tr.lost td{color:var(--bad)}
+.slotlist tr.peak td{font-weight:700}
+.calc-wait{color:var(--muted);font-size:.85rem}
+.pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.pbar i{display:block;height:100%;width:0;background:var(--tape)}
+</style>
+<div class="wrap">
+  <header>
+    <div class="stage">お店の人数シミュレーター · スタンダード</div>
+    <h1 id="title">お店の人数シミュレーター</h1>
+  </header>
+  <p class="mission" id="mission"></p>
+
+  <details class="editor" id="editor">
+    <summary>お店の数字を入れる（ロジ用・納品する版では消す）</summary>
+    <p class="note">入れたら「この数字で作り直す」を押す。お店に渡す版では この欄はなくなります。</p>
+    <h4>お店</h4>
+    <div class="fgrid">
+      <label>店の名前<input id="f_name"></label>
+      <label>開店<input id="f_start" type="time" step="1800"></label>
+      <label>閉店<input id="f_close" type="time" step="1800"></label>
+      <label>ラストオーダー<input id="f_lo" type="time" step="300"></label>
+      <label>カウンター席<input id="f_counter" type="number" min="0" max="40"></label>
+      <label>テーブル（人数x卓数）<input id="f_tables" placeholder="2x3, 4x2"></label>
+      <label>客単価（円）<input id="f_price" type="number" min="0" step="10"></label>
+      <label>原価（円）<input id="f_mat" type="number" min="0" step="10"></label>
+    </div>
+    <h4>シフトの区切り</h4>
+    <div class="fgrid"><label>区切りの時刻（カンマで）<input id="f_blocks" placeholder="10:00,11:00,14:00,17:00"></label></div>
+    <h4>時給</h4>
+    <div class="fgrid">
+      <label>厨房<input id="w_k" type="number" min="0" step="10"></label>
+      <label>ホール<input id="w_h" type="number" min="0" step="10"></label>
+      <label>レジ<input id="w_r" type="number" min="0" step="10"></label>
+      <label>洗い場<input id="w_w" type="number" min="0" step="10"></label>
+    </div>
+    <h4>作業の時間（秒）</h4>
+    <div class="fgrid">
+      <label>料理が出るまで（1皿のとき）<input id="f_lead" type="number" min="1"></label>
+      <label>そのうち手を動かす（1皿）<input id="f_cook" type="number" min="1"></label>
+      <label>まとめて作る皿の数（最大）<input id="f_batch" type="number" min="1" max="10"></label>
+      <label>案内・注文<input id="f_take" type="number" min="1"></label>
+      <label>配膳<input id="f_serve" type="number" min="1"></label>
+      <label>片付け<input id="f_clean" type="number" min="1"></label>
+      <label>会計<input id="f_pay" type="number" min="1"></label>
+      <label>洗い物（1人分・0で洗い場なし）<input id="f_wash" type="number" min="0"></label>
+      <label>食事<input id="f_eat" type="number" min="60"></label>
+    </div>
+    <div class="row">
+      <button class="go" id="apply">この数字で作り直す</button>
+      <button id="preset">見本の数字に戻す</button>
+      <button id="promo">プロモ用の見本</button>
+      <button id="export">設定を書き出す</button>
+      <button id="import">設定を読み込む</button>
+    </div>
+    <textarea id="json" placeholder="ここに設定（JSON）が出ます。読み込むときは ここに貼ってから「設定を読み込む」"></textarea>
+    <div class="msg" id="msg"></div>
+  </details>
+
+  <details class="editor cust" id="custBox" open>
+    <summary>お客さんの数・待てる時間・席の埋まり方を変える</summary>
+    <p class="note">数字を変えたら「この数字で計算し直す」を押してください。いちばん儲かるシフトと一覧も出し直します。</p>
+    <h4>お客さんの数（30分ごと）</h4>
+    <div class="fgrid">
+      <label>1日の客数<input id="f_total" type="number" min="1" max="2000"></label>
+      <label>型<select id="f_shape"><option value="noon">昼型</option><option value="night">夜型</option><option value="both">昼夜型</option></select></label>
+      <label>&nbsp;<button type="button" id="spread" style="padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);font-family:var(--body);min-height:40px">型で割り振る</button></label>
+    </div>
+    <div class="slots" id="slots"></div>
+    <p class="note" id="arrNote"></p>
+    <h4>待てる時間（分・席が空くまで外で待って 帰るまで）</h4>
+    <div class="fgrid">
+      <label>昼（11:00〜14:00）<input id="p_noon" type="number" min="1" max="120"></label>
+      <label>間<input id="p_mid" type="number" min="1" max="120"></label>
+      <label>夜（17:00〜）<input id="p_night" type="number" min="1" max="120"></label>
+      <label>&nbsp;<button type="button" id="pspread" style="padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);font-family:var(--body);min-height:40px">時間帯で入れる</button></label>
+    </div>
+    <div class="slots" id="pslots"></div>
+    <p class="note">昼・間・夜の数字が30分ごとに入ります。お店とちがう時間だけ直してください。</p>
+    <h4>席の埋まる割合（%・組の都合で 混んでも埋まらない分を引く）</h4>
+    <div class="fgrid" id="fillBox"></div>
+    <div class="row" style="margin-top:6px"><button type="button" id="fillStd">初期値で入れる</button></div>
+    <p class="note">初期値：カウンター90%・2人がけ75%・3人がけ70%・4人がけ65%・5人以上60%。お店とちがうところだけ直してください。</p>
+    <div class="row"><button class="go" id="capply">この数字で計算し直す</button><button id="creset">最初の数字に戻す</button></div>
+    <div class="msg" id="cmsg"></div>
+  </details>
+
+  <details class="info">
+    <summary>ルール</summary>
+    <ul id="rules"></ul>
+  </details>
+
+  <section class="shift" id="shiftBox">
+    <div class="head"><h3>シフト（持ち場ごとの人数）</h3><button class="toggle" id="halfBtn" aria-pressed="false">30分ごとに変える</button></div>
+    <div class="sgrid" id="sgrid"></div>
+    <p class="sum" id="shiftSum"></p>
+  </section>
+
+  <div class="clock">
+    <span class="time" id="time"></span>
+    <div class="bar"><i id="bar"></i></div>
+    <span class="profit" id="liveProfit">利益 ¥0</span>
+  </div>
+
+  <div class="flow">
+    <div class="box outside">
+      <div><h3>店の外</h3><div class="sub" id="outSub"></div><div class="people" id="queue"></div></div>
+      <div class="stat" id="qn">0<small>待っている</small></div>
+      <div class="stat" id="leftN">0<small>帰った</small></div>
+    </div>
+
+    <div class="floor">
+      <div class="fhead"><span id="cHead"></span><span id="seatInfo"></span></div>
+      <div class="counter" id="counter"></div>
+      <div class="fhead"><span id="tHead"></span></div>
+      <div class="tables" id="tables"></div>
+      <div class="legend">
+        <span><i style="background:var(--s-free)"></i>空き</span>
+        <span><i style="background:var(--s-order)"></i>注文待ち</span>
+        <span><i style="background:var(--s-food)"></i>料理待ち</span>
+        <span><i style="background:var(--s-eat)"></i>食事中</span>
+        <span><i style="background:var(--s-dirty)"></i>片付け待ち</span>
+        <span><i class="offi"></i>組の都合で埋まらない</span>
+      </div>
+    </div>
+
+    <div id="roles" class="flow"></div>
+
+    <div class="box guests">
+      <div><h3>お客さん</h3><div class="sub">1日の来店 <span id="planN"></span>人</div></div>
+      <div class="stat" id="inN">0<small>来店</small></div>
+      <div class="stat" id="doneN">0<small>食べた</small></div>
+      <div class="stat" id="lostN">0<small>帰った</small></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="start">営業を始める</button>
+    <button class="ghost" id="fast" aria-pressed="false" hidden>早送り</button>
+    <button class="ghost" id="skip">結果だけ見る</button>
+    <button class="ghost" id="reset">いまのシフトに戻す</button>
+  </div>
+
+  <section class="result" id="result" hidden></section>
+
+  <table class="ledger" aria-label="1日の損益"><tbody id="ledger"></tbody></table>
+
+  <details class="info">
+    <summary>このシミュレーションの前提</summary>
+    <ul id="assume"></ul>
+  </details>
+
+  <details class="info">
+    <summary>考え方のヒント</summary>
+    <ul id="tips"></ul>
+  </details>
+
+  <details class="info" id="calcData">
+    <summary>計算式（データ入り）</summary>
+    <div id="calcBody"><p class="cwait">営業を最後まで動かすと その日の数字を入れた計算式がここに出ます。</p></div>
+  </details>
+
+  <footer class="titleblock" aria-label="表題欄">
+    <div class="cell name tb-name"><span>名称</span><b id="tbName">お店の人数シミュレーター</b></div>
+    <div class="cell tb-no"><span>図番</span><b>TSK-R03S</b></div>
+    <div class="cell tb-rev"><span>改訂</span><b>Rev.0.10</b></div>
+    <div class="cell tb-date"><span>日付</span><b>2026.12.19</b></div>
+    <div class="cell tb-des"><span>設計</span><b>A&amp;T Works</b></div>
+    <div class="cell tb-stg"><span>工程</span><b>スタンダード</b></div>
+    <div class="cell tb-tt"><span>席数</span><b id="tbSeats"></b></div>
+    <div class="cell seal"><span>検印</span><div class="stampbox"><div class="hanko" aria-label="検印 0.10"><span class="k">検</span><span class="v">0.10</span></div></div></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+/*SIM-START*/
+// 時間はすべて秒。0＝開店。区切りは30分（1800秒）
+const SL=1800;
+const RK=["k","h","r","w"];
+const toMin=s=>{const [h,m]=String(s).split(":").map(Number); return h*60+(m||0);};
+const minStr=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
+// 見本：10時〜20時・昼夜2山・1日122人（1時間ごと 4,16,30,16,6,5,5,10,18,12 を30分に割り振り）
+const PRESET={name:"見本のパスタ屋",start:"10:00",close:"20:00",lo:"19:40",counter:8,tables:"2x3",
+  counts:[2,2,6,10,16,14,10,6,3,3,3,2,2,3,4,6,9,9,8,4],total:122,shape:"both",
+  price:1200,mat:360,wage:{k:1100,h:1100,r:1100,w:1100},
+  blocks:"10:00,11:00,14:00,17:00",
+  // 今のシフト（ロジの案）：区切りごとの人数 [厨房,ホール,レジ,洗い場]
+  blockCrew:[[1,1,0,0],[3,3,1,0],[1,1,0,0],[2,2,1,0]],shift:null,
+  cook:90,lead:480,batch:3,take:60,serve:20,clean:60,pay:60,wash:0,eat:900,patience:600,patSet:{noon:5,mid:15,night:15},pats:null};
+// 型ごとの来方（時刻→重み）。昼・夜の山と ふだんの少ない来店を重ねる
+const SHAPES={
+  noon:{l:1,d:.25,b:.12},
+  night:{l:.3,d:1,b:.1},
+  both:{l:1,d:.6,b:.12},
+};
+function shapeWeight(shape,min){const s=SHAPES[shape]||SHAPES.both; const g=(c,sd)=>Math.exp(-((min-c)**2)/(2*sd*sd));
+  return s.b+s.l*g(12*60+20,45)+s.d*g(18*60+40,60);}
+function spreadCounts(total,shape,startMin,n){
+  const w=Array.from({length:n},(_,i)=>shapeWeight(shape,startMin+i*30+15)); const sum=w.reduce((a,b)=>a+b,0);
+  const raw=w.map(x=>x/sum*total), c=raw.map(Math.floor); let rest=total-c.reduce((a,b)=>a+b,0);
+  raw.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>c[i]++);
+  return c;}
+let CFG=null,P=null,ARR=[],LAYOUT=null,BLK=[];
+function parseTables(str){const out=[];for(const part of String(str||"").split(/[,、\s]+/)){const m=part.match(/^(\d+)\s*[x×*]\s*(\d+)$/i); if(m){const size=+m[1],count=+m[2]; if(size>0&&count>0) out.push({size,count});}}return out;}
+function seatTime(p){return p.take+Math.max(p.lead,p.cook)+p.serve+p.eat;}
+// 昼 11:00〜14:00・夜 17:00〜・それ以外は間
+function patOf(min,ps){return min>=660&&min<840?ps.noon:min>=1020?ps.night:ps.mid;}
+function patsFrom(ps,st,n){return Array.from({length:n},(_,i)=>+patOf(st+i*30,ps));}
+const patTxt=()=>{const ps=CFG.patSet; return ps?`昼${ps.noon}分・間${ps.mid}分・夜${ps.night}分`:hm(P.patience);};
+function defFill(k){k=String(k); return k==="c"||k==="1"?90:k==="2"?75:k==="3"?70:k==="4"?65:60;}
+function nSlots(cfg){return Math.max(1,Math.ceil((toMin(cfg.close)-toMin(cfg.start))/30));}
+function blockRanges(cfg){
+  const st=toMin(cfg.start), n=nSlots(cfg);
+  let b=String(cfg.blocks||"").split(/[,、\s]+/).filter(Boolean).map(toMin).map(m=>Math.round((m-st)/30)).filter(i=>i>=0&&i<n);
+  b=[...new Set([0,...b])].sort((x,y)=>x-y);
+  return b.map((s,i)=>[s,i+1<b.length?b[i+1]:n]);}
+function shiftFromBlocks(cfg){const n=nSlots(cfg),R=blockRanges(cfg),sh={k:[],h:[],r:[],w:[]};
+  for(let i=0;i<n;i++){const bi=R.findIndex(([a,b])=>i>=a&&i<b); const c=(cfg.blockCrew&&cfg.blockCrew[bi])||[2,2,1,0]; RK.forEach((k,j)=>sh[k].push(c[j]|0));}
+  return sh;}
+function buildArrivals(cfg,p){
+  const a=[];
+  for(let i=0;i<p.nslot;i++){
+    const t0=i*SL, t1=Math.min(t0+SL,p.lastArr+1), L=t1-t0; if(L<=0) continue;
+    const k=Math.max(0,cfg.counts[i]|0);
+    for(let j=0;j<k;j++) a.push(Math.min(p.lastArr,Math.floor(t0+(j+0.5)*L/k)));
+  }
+  return a.sort((x,y)=>x-y);}
+function applyConfig(cfg){
+  CFG=JSON.parse(JSON.stringify(cfg));
+  const n=nSlots(CFG);
+  CFG.counts=Array.from({length:n},(_,i)=>CFG.counts&&CFG.counts[i]!=null?CFG.counts[i]|0:0);
+  if(!CFG.shift||CFG.shift.k.length!==n) CFG.shift=shiftFromBlocks(CFG);
+  const ps=CFG.patSet||{noon:CFG.patience/60,mid:CFG.patience/60,night:CFG.patience/60};
+  if(!CFG.pats||CFG.pats.length!==n) CFG.pats=patsFrom(ps,toMin(CFG.start),n);
+  const tables=parseTables(CFG.tables);
+  LAYOUT={counter:Math.max(0,CFG.counter|0),tables};
+  const seatsAll=LAYOUT.counter+tables.reduce((s,t)=>s+t.size*t.count,0);
+  // 組の都合で埋まらない席を 席の形ごとの割合で引く（灰色の席は計算で使わない）。使える席は切り捨て
+  const fill=Object.assign({},CFG.fill||{}), fr=k=>Math.max(0,Math.min(100,fill[k]??defFill(k)))/100;
+  const off=new Set(); let id=0;
+  {const cn=LAYOUT.counter, o=cn-Math.floor(cn*fr("c")+1e-9); for(let j=0;j<o;j++) off.add(Math.floor((j+0.5)*cn/o)); id=cn;}
+  for(const t of tables){const tot=t.size*t.count, o=tot-Math.floor(tot*fr(String(t.size))+1e-9); const base=id;
+    for(let j=0;j<o;j++){const tb=j%t.count, k=t.size-1-Math.floor(j/t.count); off.add(base+tb*t.size+Math.max(0,k));} id+=tot;}
+  const seatDom=[]; for(let i=0;i<seatsAll;i++) if(!off.has(i)) seatDom.push(i);
+  const seats=seatDom.length;
+  const st=toMin(CFG.start);
+  P={price:+CFG.price,mat:+CFG.mat,wage:{...CFG.wage},startMin:st,
+    open:(toMin(CFG.close)-st)*60,lastArr:(toMin(CFG.lo)-st)*60,nslot:n,
+    seatsAll,seatDom,off,patience:+CFG.patience,pats:CFG.pats.map(m=>Math.max(60,Math.round(m*60))),eat:+CFG.eat,seats,cook:+CFG.cook,lead:Math.max(+CFG.cook,+(CFG.lead??CFG.cook)),batch:Math.max(1,(CFG.batch??1)|0),take:+CFG.take,serve:+CFG.serve,
+    clean:+CFG.clean,pay:+CFG.pay,wash:+CFG.wash};
+  ARR=buildArrivals(CFG,P);
+  BLK=blockRanges(CFG);
+}
+function newSim(sh){
+  const s={t:0,sh:JSON.parse(JSON.stringify(sh)),next:0,queue:[],cust:[],seat:[],W:{k:[],h:[],r:[],w:[]},
+    orderQ:[],readyQ:[],boil:[],payQ:[],washQ:0,left:0,done:0,sales:0,mat:0,
+    busy:{k:0,h:0,r:0,w:0},sb:{},sArr:Array(P.nslot).fill(0),sLeft:Array(P.nslot).fill(0),sSeat:Array(P.nslot).fill(0),sHw:Array(P.nslot).fill(0),
+    seatUse:0,bk:{free:0,wt:0,od:0,fd:0,eat:0,dw:0,cl:0},end:P.open,finished:false};
+  for(let i=0;i<P.seats;i++) s.seat.push({st:"free",c:-1});
+  for(const k of RK){const mx=Math.max(0,...s.sh[k]); for(let j=0;j<mx;j++) s.W[k].push({task:null,rem:0,on:false,leave:false}); s.sb[k]=Array(P.nslot).fill(0);}
+  return s;
+}
+// 30分の区切りで人数を合わせる。減らすときは 手の空いた人から帰り 作業中の人は終わってから帰る
+function staff(s,slot){
+  for(const k of RK){
+    const target=s.sh[k][slot]|0, L=s.W[k];
+    let act=L.filter(w=>w.on&&!w.leave).length;
+    for(const w of L){ if(act>=target) break; if(w.on&&w.leave){w.leave=false;act++;} }
+    for(const w of L){ if(act>=target) break; if(!w.on){w.on=true;act++;} }
+    for(const w of L){ if(act<=target) break; if(w.on&&!w.leave&&!w.task){w.on=false;act--;} }
+    for(const w of L){ if(act<=target) break; if(w.on&&!w.leave&&w.task){w.leave=true;act--;} }
+  }
+}
+const free=w=>w.on&&!w.leave&&!w.task;
+const anyOn=L=>L.some(w=>w.on&&!w.leave);
+function seatState(s,i){const z=s.seat[i]; if(z.st!=="used") return z.st; return s.cust[z.c].st;}
+function step(s){
+  const t=s.t;
+  if(t%SL===0&&t<P.open) staff(s,t/SL);
+  while(s.next<ARR.length&&ARR[s.next]<=t){const sl=Math.min(P.nslot-1,Math.floor(ARR[s.next]/SL)); s.cust.push({arr:ARR[s.next],slot:sl,pat:P.pats[sl],st:"queue",seat:-1,eatEnd:0}); s.sArr[sl]++; s.queue.push(s.cust.length-1); s.next++;}
+  if(s.queue.length){const keep=[]; for(const ci of s.queue){const c=s.cust[ci]; if(t-c.arr>=c.pat){c.st="left"; s.left++; s.sLeft[c.slot]++;} else keep.push(ci);} s.queue=keep;}
+  for(let i=0;i<P.seats&&s.queue.length;i++){
+    if(s.seat[i].st==="free"){const c=s.queue.shift(); s.seat[i]={st:"used",c}; s.cust[c].st="order"; s.cust[c].seat=i; s.cust[c].seatAt=t;}
+  }
+  for(let i=0;i<P.seats;i++){const z=s.seat[i]; if(z.st==="used"){const c=s.cust[z.c]; if(c.st==="eat"&&t>=c.eatEnd){c.st="pay"; s.payQ.push(z.c); s.seat[i]={st:"dirty",c:-1};}}}
+  while(s.boil.length&&s.boil[0].at<=t){s.readyQ.push(...s.boil.shift().cs);}
+  for(const w of s.W.k){ if(free(w)&&s.orderQ.length){const n=Math.min(P.batch,s.orderQ.length), cs=s.orderQ.splice(0,n); w.task={type:"cook",cs}; w.rem=n*P.cook; s.mat+=P.mat*n; const at=t+Math.max(P.lead,n*P.cook); let j=s.boil.length; while(j>0&&s.boil[j-1].at>at) j--; s.boil.splice(j,0,{at,cs});} }
+  for(const w of s.W.r){ if(free(w)&&s.payQ.length){w.task={type:"pay",c:s.payQ.shift()}; w.rem=P.pay;} }
+  for(const w of s.W.w){ if(free(w)&&s.washQ>0){s.washQ--; w.task={type:"wash"}; w.rem=P.wash;} }
+  const regOn=anyOn(s.W.r), washOn=anyOn(s.W.w);
+  for(const w of s.W.h){
+    if(!free(w)) continue;
+    if(s.readyQ.length){w.task={type:"serve",c:s.readyQ.shift()}; w.rem=P.serve; continue;}
+    if(!regOn&&s.payQ.length){w.task={type:"pay",c:s.payQ.shift()}; w.rem=P.pay; continue;}
+    let c=-1; for(let i=0;i<P.seats;i++){const z=s.seat[i]; if(z.st==="used"&&s.cust[z.c].st==="order"&&!s.cust[z.c].taken){c=z.c;break;}}
+    if(c>=0){s.cust[c].taken=true; w.task={type:"take",c}; w.rem=P.take; continue;}
+    let d=-1; for(let i=0;i<P.seats;i++){if(s.seat[i].st==="dirty"&&!s.seat[i].claim){d=i;break;}}
+    if(d>=0){s.seat[d].claim=true; w.task={type:"clean",seat:d}; w.rem=P.clean; continue;}
+    if(!washOn&&s.washQ>0){s.washQ--; w.task={type:"wash"}; w.rem=P.wash;}
+  }
+  const openNow=t<P.open, sl=Math.min(P.nslot-1,Math.floor(t/SL));
+  if(openNow){ let u=0; for(let i=0;i<P.seats;i++){const z=s.seat[i]; if(z.st!=="free") u++;
+    if(z.st==="free") s.bk.free++; else if(z.st==="dirty") (z.claim?s.bk.cl++:(s.bk.dw++,s.sHw[sl]++));
+    else {const c=s.cust[z.c]; if(c.st==="order") (c.taken?s.bk.od++:(s.bk.wt++,s.sHw[sl]++)); else if(c.st==="food") s.bk.fd++; else s.bk.eat++;}}
+    s.seatUse+=u; s.sSeat[sl]+=u; }
+  for(const k of RK){for(const w of s.W[k]){ if(!w.task) continue; if(openNow){s.busy[k]++; s.sb[k][sl]++;} w.rem--; if(w.rem<=0){done(s,w.task); w.task=null; if(w.leave){w.on=false;w.leave=false;}} }}
+  s.t++;
+  if(s.t>=P.open&&s.next>=ARR.length&&s.queue.length===0&&s.washQ===0&&s.cust.every(c=>c.st==="done"||c.st==="left")&&s.seat.every(z=>z.st==="free")&&RK.every(k=>s.W[k].every(w=>!w.task))){
+    s.finished=true; s.end=s.t;
+  }
+  if(s.t>=P.open+7200){s.finished=true; s.end=s.t;}
+}
+function done(s,task){
+  if(task.type==="wash") return;
+  if(task.type==="clean"){s.seat[task.seat]={st:"free",c:-1}; if(P.wash>0) s.washQ++; return;}
+  const c=s.cust[task.c];
+  if(task.type==="cook"){return;}
+  else if(task.type==="take"){s.orderQ.push(task.c); c.st="food";}
+  else if(task.type==="serve"){c.st="eat"; c.eatEnd=s.t+1+P.eat; c.servedAt=s.t+1;}
+  else if(task.type==="pay"){c.st="done"; s.done++; s.sales+=P.price;}
+}
+// 人件費：30分ごとのシフトの人数 × 時給。閉店後に残ったお客さんがいれば 最後の区切りの人数で延長
+function laborUpTo(sh,t){let y=0;
+  for(let i=0;i<P.nslot;i++){const a=i*SL,b=Math.min((i+1)*SL,P.open),ov=Math.max(0,Math.min(t,b)-a); if(ov>0) for(const k of RK) y+=sh[k][i]*P.wage[k]*ov/3600;}
+  if(t>P.open){const i=P.nslot-1; for(const k of RK) y+=sh[k][i]*P.wage[k]*(t-P.open)/3600;}
+  return y;}
+function labor(s){return laborUpTo(s.sh,s.finished?Math.max(P.open,s.end):s.t);}
+function manHours(sh){let h=0; for(let i=0;i<P.nslot;i++){const len=(Math.min((i+1)*SL,P.open)-i*SL)/3600; for(const k of RK) h+=sh[k][i]*len;} return h;}
+function profit(s){return s.sales-s.mat-labor(s);}
+function foodWait(s){let n=0,t=0; for(const c of s.cust) if(c.servedAt){n++; t+=c.servedAt-c.seatAt;} return n?t/n:0;}
+function runFull(sh){const s=newSim(sh); while(!s.finished) step(s); return s;}
+/*SIM-END*/
+
+// ===== 画面 =====
+// お店に渡す版は EDITOR=false にして STORE_CONFIG にその店の数字を入れる
+const EDITOR=false;
+const STORE_CONFIG=null;
+const ROLES=[
+  {key:"k",name:"厨房",what:"料理を作る",min:1,max:6},
+  {key:"h",name:"ホール",what:"案内・注文・運ぶ・片付け",min:1,max:6},
+  {key:"r",name:"レジ",what:"会計",min:0,max:3},
+  {key:"w",name:"洗い場",what:"洗い物",min:0,max:3},
+];
+const yen=v=>(v<0?"−¥":"¥")+Math.round(Math.abs(v)).toLocaleString("ja-JP");
+const n0=v=>Math.round(v).toLocaleString("ja-JP");
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hm=sec=>{const m=Math.round(sec/60); return m>=60?`${Math.floor(m/60)}時間${m%60?(m%60)+"分":""}`:`${m}分`;};
+const clockStr=t=>{const m=P.startMin+Math.floor(t/60); return minStr(m);};
+const slotStr=i=>minStr(P.startMin+i*30);
+const fillTxt=()=>{const a=[]; if(LAYOUT.counter) a.push(`カウンター${CFG.fill?.c??defFill("c")}%`); for(const t of LAYOUT.tables) if(!a.some(x=>x.startsWith(`${t.size}人がけ`))) a.push(`${t.size}人がけ${CFG.fill?.[t.size]??defFill(t.size)}%`); return a.join("・");};
+const secTxt=v=>v>=60&&v%60===0?`${v/60}分`:`${v}秒`;
+const hTxt=h=>`${(Math.round(h*10)/10).toLocaleString("ja-JP")}時間`;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let SH=null, S=null, timer=null, running=false, fast=false, half=false;
+let BEST=null, bestJob=0, bestProg=0;
+const useRoles=()=>ROLES.filter(r=>r.key!=="w"||P.wash>0);
+
+function roleNote(i){
+  if(i===0) return `手を動かす1皿${secTxt(P.cook)}・出るまで${secTxt(P.lead)}・${P.batch}皿までまとめる`;
+  if(i===1) return `注文${secTxt(P.take)}・運ぶ${secTxt(P.serve)}・片付け${secTxt(P.clean)}`;
+  if(i===2) return `1人 ${secTxt(P.pay)}（0人のときはホールが会計）`;
+  return `1人分 ${secTxt(P.wash)}（0人のときはホールが洗う）`;
+}
+// ---- シフト表 ----
+function blockOf(i){return BLK.findIndex(([a,b])=>i>=a&&i<b);}
+function drawShift(nowSlot){
+  const cols=half?Array.from({length:P.nslot},(_,i)=>({a:i,b:i+1,lab:slotStr(i)})):BLK.map(([a,b])=>({a,b,lab:`${slotStr(a)}<br>〜${minStr(P.startMin+Math.min(b*30,P.open/60))}`}));
+  const rs=useRoles();
+  let h=`<table><thead><tr><th class="rl"></th>${cols.map(c=>`<th class="${nowSlot!=null&&nowSlot>=c.a&&nowSlot<c.b?"now":""}">${c.lab}</th>`).join("")}</tr></thead><tbody>`;
+  for(const r of rs){
+    h+=`<tr><td class="rl">${r.name}</td>`+cols.map((c,ci)=>{const v=SH[r.key][c.a]; const mixed=!half&&SH[r.key].slice(c.a,c.b).some(x=>x!==v);
+      return `<td class="${nowSlot!=null&&nowSlot>=c.a&&nowSlot<c.b?"now":""}"><span class="stp"><button data-r="${r.key}" data-c="${ci}" data-d="-1" aria-label="${r.name} ${c.lab.replace("<br>","")} 減らす"${running||v<=r.min?" disabled":""}>−</button><b>${v}${mixed?"*":""}</b><button data-r="${r.key}" data-c="${ci}" data-d="1" aria-label="${r.name} ${c.lab.replace("<br>","")} 増やす"${running||v>=r.max?" disabled":""}>＋</button></span></td>`;}).join("")+`</tr>`;
+  }
+  h+=`</tbody></table>`;
+  $("sgrid").innerHTML=h; $("sgrid").className="sgrid half";
+  $("sgrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{const r=ROLES.find(x=>x.key===b.dataset.r),c=cols[+b.dataset.c],d=+b.dataset.d;
+    const v=Math.max(r.min,Math.min(r.max,SH[r.key][c.a]+d)); for(let i=c.a;i<c.b;i++) SH[r.key][i]=v; drawShift(); idle();});
+  const mh=manHours(SH), ly=laborUpTo(SH,P.open);
+  $("shiftSum").innerHTML=`1日の勤務時間の合計 <b>${hTxt(mh)}</b>・人件費 <b>${yen(ly)}</b>（閉店で終わった場合）${!half&&cols.some((c)=>rs.some(r=>SH[r.key].slice(c.a,c.b).some(x=>x!==SH[r.key][c.a])))?"<br>＊は30分ごとに人数がちがう区切り":""}`;
+}
+// ---- いちばん儲かるシフトを探す（区切りごとに人数を変えて少しずつ） ----
+// 1) いちばん儲かるシフト 2) 料理待ちがいちばん短いシフト を探し そのあいだのシフトも集めて並べる
+let FRONT=null;
+function startBest(){
+  const job=++bestJob; BEST=null; FRONT=null; bestProg=0;
+  const rs=useRoles().map(r=>r.key);
+  const cand=[]; for(let k=1;k<=4;k++)for(let h=1;h<=4;h++)for(let r=0;r<=2;r++){ if(rs.includes("w")) for(let w=0;w<=2;w++) cand.push([k,h,r,w]); else cand.push([k,h,r,0]); }
+  const start=JSON.parse(JSON.stringify(SH));
+  BLK.forEach(([a,b])=>RK.forEach(k=>{for(let i=a;i<b;i++) start[k][i]=start[k][a];}));
+  const pool=new Map();
+  const ev=sh=>{const key=JSON.stringify(sh); let e=pool.get(key); if(e) return e; const s=runFull(sh); e={sh,p:Math.round(profit(s)),w:foodWait(s),left:s.left,mh:manHours(sh)}; pool.set(key,e); return e;};
+  // よさの比べ方：A＝利益（同じなら勤務時間が少ない方） B＝料理待ち（同じなら利益）
+  const better=[(x,y)=>x.p>y.p+0.5||(Math.abs(x.p-y.p)<=0.5&&x.mh<y.mh),
+                (x,y)=>x.w<y.w-0.05||(Math.abs(x.w-y.w)<=0.05&&(x.p>y.p+0.5||(Math.abs(x.p-y.p)<=0.5&&x.mh<y.mh)))];
+  const plan=[]; for(let o=0;o<2;o++) for(let pass=0;pass<2;pass++) BLK.forEach((_,bi)=>plan.push([o,bi]));
+  let pi=0, ci=0, doneN=0, total=plan.length*cand.length;
+  let cur=[ev(start),ev(start)], passBest=null;
+  const res=[];
+  const run=()=>{
+    if(job!==bestJob) return;
+    const t0=performance.now();
+    while(pi<plan.length&&performance.now()-t0<25){
+      const [o,bi]=plan[pi], [a,b]=BLK[bi], c=cand[ci];
+      const sh=JSON.parse(JSON.stringify(cur[o].sh)); RK.forEach((k,j)=>{for(let i=a;i<b;i++) sh[k][i]=c[j];});
+      const e=ev(sh); if(better[o](e,passBest||cur[o])) passBest=e;
+      ci++; doneN++;
+      if(ci>=cand.length){ if(passBest){cur[o]=passBest;passBest=null;} ci=0; pi++; }
+    }
+    bestProg=doneN/(total+16); const pb=$("bestProg"); if(pb) pb.style.width=Math.round(bestProg*100)+"%";
+    if(pi<plan.length){ setTimeout(run,0); return; }
+    // あいだのシフト：区切りごとに A と B のどちらの人数にするかを全部組み合わせる
+    const A=cur[0], B=cur[1];
+    for(let m=0;m<(1<<BLK.length);m++){const sh=JSON.parse(JSON.stringify(A.sh)); BLK.forEach(([a,b],bi)=>{if(m>>bi&1) RK.forEach(k=>{for(let i=a;i<b;i++) sh[k][i]=B.sh[k][a];});}); ev(sh);}
+    // 利益が高いほど 料理待ちが短いほどよい。両方で負けるシフトは外す
+    const all=[...pool.values()].filter(e=>e.left<=A.left||e.p>=A.p-1).sort((x,y)=>y.p-x.p||x.w-y.w);
+    let front=[A], bestW=A.w;
+    for(const e of all){ if(e!==A&&e.p<=A.p&&e.w<bestW-3){front.push(e); bestW=e.w;} }
+    front=front.filter(e=>e!==B&&e.w>B.w+3); front.push(B);
+    if(front.length>10){const k=front.length-1; front=Array.from({length:10},(_,i)=>front[Math.round(i*k/9)]);}
+    const sA=runFull(A.sh);
+    BEST={sh:A.sh,p:A.p,s:sA,w:A.w}; FRONT=front;
+    if(S&&S.finished&&!running) finish(true);
+  };
+  setTimeout(run,0);
+}
+// ---- 画面を組む ----
+function build(){
+  $("planN").textContent=ARR.length;
+  const cn=LAYOUT.counter, counter=$("counter");
+  counter.style.setProperty("--cn",String(Math.min(Math.max(cn,1),10)));
+  counter.innerHTML=Array.from({length:cn},(_,i)=>`<div class="seat${P.off.has(i)?" off":""}" id="seat${i}"></div>`).join("");
+  counter.hidden=cn===0; $("cHead").textContent=cn?`カウンター ${cn}席`:"カウンターなし";
+  let id=cn, html="";
+  for(const t of LAYOUT.tables){for(let j=0;j<t.count;j++){
+    html+=`<div class="table" style="--tc:${Math.min(t.size,2)}">`+Array.from({length:t.size},()=>{const k=id++; return `<div class="seat${P.off.has(k)?" off":""}" id="seat${k}"></div>`;}).join("")+`</div>`;}}
+  $("tables").innerHTML=html; $("tables").hidden=!LAYOUT.tables.length;
+  $("tHead").textContent=LAYOUT.tables.length?"テーブル "+LAYOUT.tables.map(t=>`${t.size}人がけ${t.count}卓`).join("・"):"テーブルなし";
+  $("tbSeats").textContent=P.seats<P.seatsAll?`${P.seats}/${P.seatsAll}席`:`${P.seats}席`;
+  $("tbName").textContent=CFG.name?`人数シミュレーター ${CFG.name}`:"お店の人数シミュレーター";
+  $("title").textContent=CFG.name?`${CFG.name}の人数シミュレーター`:"お店の人数シミュレーター";
+  $("outSub").textContent=`席が空くのを待つお客さん（${patTxt()}で帰る）`;
+  const tdesc=LAYOUT.tables.map(t=>`${t.size}人がけ${t.count}卓`).join("と");
+  $("mission").innerHTML=`${cn?`カウンター${cn}席`:""}${cn&&tdesc?"と":""}${esc(tdesc)}の<b>${P.seatsAll}席</b>${P.seats<P.seatsAll?`（組の都合で埋まらない分を引くと 使えるのは<b>${P.seats}席</b>）`:""}。営業は${esc(CFG.start)}〜${esc(CFG.close)}（ラストオーダー${esc(CFG.lo)}）で 1日に<b>${ARR.length}人</b>が来る。<br>30分ごとの持ち場の人数を変えて <b>お客さんを帰さずに利益がいちばん大きくなるシフト</b>を探そう。`;
+  const rs=useRoles(), sameWage=rs.every(r=>P.wage[r.key]===P.wage[rs[0].key]);
+  $("rules").innerHTML=[
+    `決めるのは ${rs.map(r=>r.name).join("・")}の人数。30分ごとに変えられる。人数が減る時刻には 手の空いた人から上がり 作業中の人は終わってから上がる。`,
+    `グループで来ると 席が空いていても座れないことがある（3人で4人がけに座ると1席あく）。その分を 席の形ごとの埋まる割合で引いて <b>使える席だけで</b>計算している。灰色の席は計算では使わない。`,
+    `お客さんは1人ずつ来て 空いた席に座る。席が空くまで店の外で待ち 待てる時間（<b>${patTxt()}</b>・30分ごとに直せる）を過ぎても座れないと帰ってしまう。`,
+    `厨房：注文から料理ができるまで<b>${secTxt(P.lead)}</b>。そのうち料理人が手を動かすのは1皿<b>${secTxt(P.cook)}</b>で 残りはゆでる・焼くなど火や機械にまかせて待つ時間。待つあいだ料理人はほかの皿にかかれる。たまっている注文は<b>${P.batch}皿まで</b>まとめて作る（まとめると手を動かす時間は皿の数だけ増えるが 待つ時間は同じ）。`,
+    `ホール：案内と注文取り<b>${secTxt(P.take)}</b> 料理を運ぶ<b>${secTxt(P.serve)}</b> 帰ったあとの席の片付け<b>${secTxt(P.clean)}</b>。片付けるまで次のお客さんは座れない。運ぶ→会計→注文→片付け${P.wash>0?"→洗い物":""}の順に優先する。`,
+    `レジ：会計<b>${secTxt(P.pay)}</b>。レジが0人の時間は ホールが会計もする。`,
+    P.wash>0?`洗い場：1人分の洗い物に<b>${secTxt(P.wash)}</b>。0人の時間は ホールが手の空いたときに洗う。`:null,
+    `食事は<b>${hm(P.eat)}</b>。食べ終わったら席を立って会計に行く。`,
+    `1食 ¥${n0(P.price)}。材料費は1皿 ¥${n0(P.mat)}。${sameWage?`時給は ¥${n0(P.wage[rs[0].key])}`:"時給は持ち場ごと（"+rs.map(r=>`${r.name}¥${n0(P.wage[r.key])}`).join("・")+"）"}。閉店を過ぎて残ったお客さんがいれば 最後の時間帯の人数でその分も払う。`,
+  ].filter(Boolean).map(t=>`<li>${t}</li>`).join("");
+  $("assume").innerHTML=[
+    `お客さんの来方は 30分ごとの人数で決めている（${BLK.length?"":""}合計${ARR.length}人）。30分の中では同じ間かくで来る。毎日同じ。`,
+    `レジの記録から来店数を作るときは 会計の時刻から食事の時間ぶん前にずらしている（会計の時刻は来店の時刻ではないため）。`,
+    `作業の時間（料理が出るまで${secTxt(P.lead)}・そのうち手を動かす${secTxt(P.cook)}・まとめて${P.batch}皿まで・注文${secTxt(P.take)}・配膳${secTxt(P.serve)}・片付け${secTxt(P.clean)}・会計${secTxt(P.pay)}・食事${hm(P.eat)}）は お店で聞いた数字をもとにした目安。お客さんの数・待てる時間・席の埋まる割合は この画面で変えられる。待てる時間は来た時刻の30分の区切りで決まる。`,
+    `席の埋まる割合（${fillTxt()}）は 一般的な初期値をもとにした目安。使える席の数は席の形ごとに切り捨て。グループの組み方を1組ずつ動かすことはしていない。`,
+    `お客さんは1人ずつ来て1皿ずつ頼む。グループで来ることや 仕込み・休憩・ほかの仕事は入れていない。`,
+    `料理は「注文から出るまでの時間」「そのうち手を動かす時間」「まとめて作れる皿の数」の3つで表している。手を動かす作業は待つ時間の中に重なるものとしている。メニューはどれも同じ時間とみなす。設備で上限があるのは席だけ。`,
+    `まとめて作った料理は同時にできあがるとみなしている（盛り付けの順番の差は入れていない）。運ぶのは1皿ずつなので お客さんに届く時間はホールの人数でずれる。`,
+    `<b>鍋やコンロの数の上限は入れていない</b>。実際のお店では 鍋がいっぱいだと次の注文はゆであがるのを待ってから入れる。たとえば1分おきに4皿の注文が来ると 実際は4皿目が13分くらい待つが このシミュレーションでは8分ほどで出る。そのため 忙しい時間の料理待ちと必要な厨房の人数は 実際より少なめに出る。厨房の設備まで入れて試したいときはプレミアム版で扱う。`,
+    `この形に合わないお店もある。お客さんが自分で焼く焼肉屋のようなお店や ラーメンと餃子のように別の持ち場で作ったものをそろえて出すお店は 料理や持ち場を分けて考える必要がある。`,
+    `「いちばん儲かるシフト」と「料理待ちがいちばん短いシフト」は 区切りごとに厨房1〜4人・ホール1〜4人・レジ0〜2人を試して選んだ例。あいだのシフトは その途中で試したものと 2つを区切りごとに組み合わせたものから 利益と料理待ちのどちらでも負けているものを外して並べている。料理待ちに上限は決めていない（どこまで待たせるかはお店が決める）。シミュレーションの上での目安で そのとおりに働けることを保証するものではない。実際のシフトは 働く人の都合に合わせて決めてください。`,
+  ].map(t=>`<li>${t}</li>`).join("");
+  const st=seatTime(P), cap=Math.round(P.seats*3600/st);
+  $("tips").innerHTML=[
+    `<b>ネック</b>：いちばん先にいっぱいになる場所。ネックより速い場所に人を足しても 売上は増えない。足した人は手待ちになる。`,
+    `<b>見えにくいネック</b>：料理が遅いと お客さんが席を使う時間が延びて回転が落ちる。外に行列ができると「席が足りない」と見えるが 本当のネックは厨房のこともある。`,
+    `<b>1人あたりの席の時間</b>：注文${secTxt(P.take)} ＋ 料理（最短${secTxt(P.lead)}）＋ 運ぶ${secTxt(P.serve)} ＋ 食事${hm(P.eat)}。待たせなければ約${Math.round(st/60)}分。${P.seats}席で1時間に回せるのは 約${cap}人。`,
+    `<b>時間帯で分ける</b>：混む時間に合わせた人数を1日中置くと すいている時間はずっと手待ちになる。混む30分を見つけて そこにだけ人を足す。`,
+  ].map(t=>`<li>${t}</li>`).join("");
+  $("roles").innerHTML=ROLES.map((r,i)=>`<div class="box role" id="role${i}"${r.key==="w"&&P.wash<=0?" hidden":""}><div><h3>${r.name}</h3><div class="sub">${r.what}・<b>${roleNote(i)}</b></div><div class="sub" id="rs${i}"></div>
+    <div class="work"><span class="dots" id="rd${i}"></span><span id="rw${i}"></span></div></div>
+    <div class="stat" id="pv${i}">0<small>いまの人数</small></div></div>`).join("");
+}
+function render(s){
+  const fin=s.finished&&!running;
+  let fr=0;
+  for(let i=0;i<P.seats;i++){const st=seatState(s,i); if(st==="free")fr++;
+    const el=$("seat"+P.seatDom[i]); if(el) el.className="seat"+(st==="dirty"?" dirty":st==="order"?" order":st==="food"?" food":st==="eat"?" eat":"");}
+  $("seatInfo").textContent=`空き ${fr}席`;
+  $("queue").innerHTML=s.queue.map(c=>`<span class="${s.t-s.cust[c].arr>=s.cust[c].pat/2?"long":""}"></span>`).join("");
+  $("qn").innerHTML=`${s.queue.length}<small>待っている</small>`;
+  $("leftN").innerHTML=`${s.left}<small>帰った</small>`; $("leftN").className="stat"+(s.left?" bad":"");
+  $("inN").innerHTML=`${s.cust.length}<small>来店</small>`;
+  $("doneN").innerHTML=`${s.done}<small>食べた</small>`;
+  $("lostN").innerHTML=`${s.left}<small>帰った</small>`; $("lostN").className="stat"+(s.left?" bad":"");
+  const sl=Math.min(P.nslot-1,Math.floor(Math.min(s.t,P.open-1)/SL));
+  ROLES.forEach((r,i)=>{
+    const L=s.W[r.key].filter(w=>w.on||w.task), on=L.filter(w=>w.task).length;
+    $("rd"+i).innerHTML=L.map(w=>`<i class="${w.task?"on":""}"></i>`).join("");
+    const regOff=i===2&&!anyOn(s.W.r), wOff=i===3&&!anyOn(s.W.w);
+    $("rw"+i).textContent=L.length?`作業中 ${on}人／手待ち ${L.length-on}人`:(i===2?"いまは会計をホールが担当":i===3?"いまは洗い物をホールが担当":"");
+    $("pv"+i).innerHTML=`${s.t<P.open?s.sh[r.key][sl]:s.sh[r.key][P.nslot-1]}<small>いまの人数</small>`;
+    const cap=s.sh[r.key].reduce((a,c,j)=>a+c*Math.max(0,Math.min(s.t,(j+1)*SL,P.open)-j*SL),0);
+    const pct=cap?Math.round(s.busy[r.key]/cap*100):0;
+    let extra="";
+    if(i===0) extra=` · ${s.orderQ.length}皿 作る待ち`;
+    if(i===1){const n=s.cust.filter(c=>c.st==="order"&&!c.taken).length; extra=` · 注文待ち ${n}席`;}
+    if(i===2) extra=` · 会計待ち ${s.payQ.length}人`;
+    if(i===3) extra=` · 洗い物待ち ${s.washQ}人分`;
+    $("rs"+i).innerHTML=(cap?`ここまでの忙しさ ${pct}%`:"")+extra;
+  });
+  $("time").textContent=clockStr(Math.min(s.t,P.open+7200))+(s.t>P.open?" 延長":"");
+  $("bar").style.width=Math.min(100,s.t/P.open*100)+"%";
+  const p=profit(s);
+  $("liveProfit").textContent=(fin?"利益 ":"いまの利益 ")+yen(p);
+  $("liveProfit").className="profit"+(p<0?" neg":"");
+  $("ledger").innerHTML=
+    `<tr><td>売上</td><td>${yen(s.sales)}</td></tr>`+
+    `<tr><td class="minus">材料費</td><td class="minus">−${yen(s.mat)}</td></tr>`+
+    `<tr><td class="minus">人件費<br><small>シフトの人数 × 時給（30分ごと）</small></td><td class="minus">−${yen(labor(s))}</td></tr>`+
+    `<tr class="total"><td>${fin?"利益":"いまの利益"}</td><td>${yen(p)}</td></tr>`+
+    `<tr><td class="minus">逃した利益（帰ったお客さん ${s.left}人）<br><small>損益には入らない目安</small></td><td class="minus">${yen(s.left*(P.price-P.mat))}</td></tr>`;
+  if(running) drawShiftNow(sl);
+}
+let lastNow=-1;
+function drawShiftNow(sl){ if(sl!==lastNow){lastNow=sl; drawShift(sl);} }
+function idle(){ if(!running){ S=newSim(SH); render(S); $("result").hidden=true; } }
+function frame(){
+  const n=fast?900:90;
+  for(let k=0;k<n&&!S.finished;k++) step(S);
+  render(S);
+  if(S.finished) finish();
+}
+function start(){
+  if(running) return;
+  S=newSim(SH); running=true; fast=false; lastNow=-1; $("fast").setAttribute("aria-pressed","false");
+  $("result").hidden=true; $("calcBody").innerHTML=`<p class="cwait">営業中です。営業が終わると その日の数字を入れた計算式がここに出ます。</p>`;
+  $("start").disabled=true; $("start").textContent="営業中…"; $("reset").hidden=true; $("skip").hidden=true; $("fast").hidden=false;
+  render(S); timer=setInterval(frame,45);
+}
+function skip(){ if(running) return; S=runFull(SH); running=false; lastNow=-1; drawShift(); render(S); finish(); }
+function finish(again){
+  if(!again){
+    clearInterval(timer); timer=null; running=false; lastNow=-1;
+    $("start").disabled=false; $("start").textContent="シフトを変えてもう一度"; $("reset").hidden=false; $("skip").hidden=false; $("fast").hidden=true;
+    drawShift(); render(S);
+  }
+  const s=S, p=profit(s);
+  const r=$("result"); r.hidden=false;
+  if(!BEST){ r.innerHTML=`<p class="calc-wait">いちばん儲かるシフトを計算しています…</p><div class="pbar"><i id="bestProg" style="width:${Math.round(bestProg*100)}%"></i></div>`; renderCalc(s,p); if(!again) r.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"}); return; }
+  const MAX=Math.max(BEST.p,Math.round(p));
+  const g=p>=MAX-500?"S":p>=MAX*0.85?"A":p>=0?"B":"C";
+  const rs=useRoles();
+  // 今のシフトと いちばん儲かるシフト
+  const B=BEST.s, mh0=manHours(s.sh), mh1=manHours(BEST.sh), l0=labor(s), l1=labor(B);
+  const crewTxt=(sh,a)=>rs.map(ro=>`${ro.name.slice(0,1)}${sh[ro.key][a]}`).join(" ");
+  const blkRows=BLK.map(([a,b])=>{const lab=`${slotStr(a)}〜${minStr(P.startMin+Math.min(b*30,P.open/60))}`; const c0=crewTxt(s.sh,a)+(rs.some(ro=>s.sh[ro.key].slice(a,b).some(x=>x!==s.sh[ro.key][a]))?"＊":""), c1=crewTxt(BEST.sh,a); return `<tr${c0!==c1?' class="is"':""}><td>${lab}</td><td>${c0}</td><td>${c1}</td></tr>`;}).join("");
+  const dif=(v,u)=>v>0?`+${u(v)}`:v<0?`−${u(-v)}`:"±0";
+  const cmp=`<div class="lesson"><h4>今のシフトと いちばん儲かるシフトの例</h4><div class="cwrap"><table class="cd cmp"><thead><tr><th>時間帯</th><th>今</th><th>例</th></tr></thead><tbody>${blkRows}</tbody></table></div>
+    <p class="sub" style="margin:4px 0 8px">${rs.map(ro=>`${ro.name.slice(0,1)}＝${ro.name}`).join("・")}。赤い行が変わるところ。</p>
+    <div class="cwrap"><table class="cd cmp"><thead><tr><th></th><th>今</th><th>例</th><th>差</th></tr></thead><tbody>
+    <tr><td>1日の勤務時間の合計</td><td class="r">${hTxt(mh0)}</td><td class="r">${hTxt(mh1)}</td><td class="r ${mh1<mh0?"up":mh1>mh0?"dn":""}">${dif(mh1-mh0,hTxt)}</td></tr>
+    <tr><td>人件費</td><td class="r">${yen(l0)}</td><td class="r">${yen(l1)}</td><td class="r ${l1<l0?"up":l1>l0?"dn":""}">${dif(l1-l0,yen)}</td></tr>
+    <tr><td>帰ったお客さん</td><td class="r">${s.left}人</td><td class="r">${B.left}人</td><td class="r ${B.left<s.left?"up":B.left>s.left?"dn":""}">${dif(B.left-s.left,v=>v+"人")}</td></tr>
+    <tr class="sum"><td>1日の利益</td><td class="r">${yen(p)}</td><td class="r">${yen(BEST.p)}</td><td class="r ${BEST.p>p?"up":""}">${dif(BEST.p-p,yen)}</td></tr>
+    </tbody></table></div></div>`;
+  // 最大利益から 料理待ちがいちばん短いシフトまでの一覧
+  const mid=Math.min(P.nslot,Math.max(1,Math.round((900-P.startMin)/30))), pkOf=(a,b)=>{let m=a; for(let i=a;i<b;i++) if(s.sArr[i]>s.sArr[m]) m=i; return m;}; const pks=mid<P.nslot?[pkOf(0,mid),pkOf(mid,P.nslot)]:[pkOf(0,P.nslot)], mm=v=>`${(v/60).toFixed(1)}分`;
+  const curE={sh:s.sh,p:Math.round(p),w:foodWait(s),left:s.left,mh:manHours(s.sh),cur:true};
+  const rows=FRONT.map((e,i)=>({...e,tag:i===0?"いちばん儲かる":i===FRONT.length-1?"料理待ちがいちばん短い":""}));
+  const same=rows.findIndex(e=>JSON.stringify(e.sh)===JSON.stringify(s.sh));
+  if(same>=0) rows[same].cur=true; else rows.push(curE);
+  rows.sort((x,y)=>y.p-x.p);
+  const frT=`<div class="lesson"><h4>人数ごとの 利益と料理待ち</h4><p class="sub" style="margin-bottom:6px">いちばん儲かるシフトから 料理待ちがいちばん短いシフトまで あいだの人数も並べた。どこを選ぶかはお店が決める。</p><div class="cwrap"><table class="cd fr"><thead><tr>${pks.map(k=>`<th>${slotStr(k)}の人数<small>${rs.map(ro=>ro.name.slice(0,1)).join("・")}</small></th>`).join("")}<th>勤務時間</th><th>料理まで<small>席から</small></th><th>帰った</th><th>利益</th><th></th></tr></thead><tbody>${
+    rows.map((e,i)=>`<tr class="${e.cur?"is":""}">${pks.map((k,ki)=>`<td>${rs.map(ro=>e.sh[ro.key][k]).join("・")}${ki===0&&e.tag?`<br><small>${e.tag}</small>`:""}${ki===0&&e.cur?`<br><small>今のシフト</small>`:""}</td>`).join("")}<td class="r">${hTxt(e.mh)}</td><td class="r">${mm(e.w)}</td><td class="r">${e.left}人</td><td class="r">${yen(e.p)}</td><td>${e.cur?"":`<button class="ghost sm" data-fr="${i}">試す</button>`}</td></tr>`).join("")
+  }</tbody></table></div><p class="sub" style="margin-top:4px">料理まで＝席に着いてから料理が届くまでの平均（注文を取りに来るのを待つ・注文・作る・運ぶ）。「試す」でそのシフトがシフト表に入る。</p></div>`;
+  const gain=BEST.p-p;
+  const eff=gain>500?`<div class="lesson"><h4>変えたときの効果の目安</h4><p>シミュレーションの上では 1日 <b class="big2">${yen(gain)}</b> 利益が増える。</p><p style="margin-top:4px">実際に変えられるのがこの半分なら 1日 <b>${yen(gain/2)}</b>。</p><p class="sub" style="margin-top:4px">シフトを保証するものではない。働く人の都合に合わせて 近い形を探してください。</p></div>`
+    :`<div class="lesson"><h4>いまのシフトでほぼいちばん</h4><p>いちばん儲かる例との差は ${yen(Math.max(0,gain))}。このシフトでお店の数字はほぼ出し切れている。</p></div>`;
+  // 30分ごと
+  const slotRows=Array.from({length:P.nslot},(_,i)=>{
+    const len=Math.min((i+1)*SL,P.open)-i*SL;
+    const us=rs.map(ro=>{const cap=s.sh[ro.key][i]*len; return cap?s.sb[ro.key][i]/cap:null;});
+    const seatU=s.sSeat[i]/(P.seats*len);
+    const all=[["席",seatU]].concat(rs.map((ro,j)=>[ro.name,us[j]])).filter(x=>x[1]!=null);
+    const top=all.reduce((a,b)=>b[1]>a[1]?b:a);
+    const need=rs.map(ro=>BEST.sh[ro.key][i]).join("・"), now=rs.map(ro=>s.sh[ro.key][i]).join("・");
+    return `<tr class="${s.sLeft[i]?"lost":""}${s.sArr[i]>=Math.max(...s.sArr)*0.8&&s.sArr[i]>0?" peak":""}"><td>${slotStr(i)}</td><td class="r">${s.sArr[i]}</td><td class="r">${s.sLeft[i]||""}</td><td class="r">${now}</td><td class="r">${need}</td><td>${top[0]} ${Math.round(top[1]*100)}%</td></tr>`;}).join("");
+  const slotT=`<div class="lesson"><h4>30分ごとの様子</h4><div class="cwrap"><table class="cd slotlist"><thead><tr><th>時刻</th><th>来店</th><th>帰った</th><th>今の人数<small>${rs.map(ro=>ro.name.slice(0,1)).join("・")}</small></th><th>必要人数<small>例のシフト</small></th><th>いちばん忙しい</th></tr></thead><tbody>${slotRows}</tbody></table></div><p class="sub" style="margin-top:4px">赤い行はお客さんが帰った時間帯。太字は混む時間帯。</p></div>`;
+  // ネック（1日まとめて）
+  const util={seat:s.seatUse/(P.seats*P.open)};
+  rs.forEach(ro=>{const cap=s.sh[ro.key].reduce((a,c,j)=>a+c*(Math.min((j+1)*SL,P.open)-j*SL),0); util[ro.key]=cap?s.busy[ro.key]/cap:null;});
+  const cand=[["seat","席",util.seat]].concat(rs.filter(ro=>util[ro.key]!=null).map(ro=>[ro.key,ro.name,util[ro.key]]));
+  const neck=cand.reduce((a,b)=>b[2]>a[2]?b:a);
+  const bk=s.bk, bkAll=P.seats*P.open, seated=Math.max(1,s.done+s.cust.filter(c=>c.seat>=0&&c.st!=="done").length);
+  const bkRows=[["空いていた","free",""],["注文を取りに来るのを待つ","wt","ホールの人数で変わる"],["注文を言う","od",""],["料理を待つ（作る・運ぶ）","fd","厨房とホールの人数で変わる"],["食べる","eat","ここだけがお客さんのための時間"],["片付けを待つ","dw","ホールの人数で変わる"],["片付ける","cl",""]]
+    .map(([nm,k,nt])=>`<tr class="${k==="eat"?"is":""}"><td>${nm}${nt?`<br><small>${nt}</small>`:""}</td><td class="barc"><div class="nb"><i style="width:${Math.min(100,Math.round(bk[k]/bkAll*100))}%"></i></div></td><td class="r">${Math.round(bk[k]/bkAll*100)}%</td><td class="r">${k==="free"?"":(bk[k]/seated/60).toFixed(1)+"分"}</td></tr>`).join("");
+  const sitT=bk.wt+bk.od+bk.fd+bk.eat;
+  const bkT=`<div class="lesson"><h4>席の時間の使われ方（営業中）</h4><div class="cwrap"><table class="neck bkt" aria-label="席の時間の内訳"><thead><tr><th></th><th></th><th>席の時間</th><th>1人あたり</th></tr></thead><tbody>${bkRows}</tbody></table></div><p class="sub" style="margin-top:4px">席の数 × 営業時間を100%とした割合。お客さんが座っていた時間のうち 食べていたのは <b>${sitT?Math.round(bk.eat/sitT*100):0}%</b>。</p></div>`;
+  const neckRows=cand.map(([k,nm,u])=>`<tr class="${k===neck[0]?"is":""}"><td>${nm}${k===neck[0]?"（ネック）":""}</td><td class="barc"><div class="nb"><i style="width:${Math.min(100,Math.round(u*100))}%"></i></div></td><td class="r">${Math.round(u*100)}%</td></tr>`).join("");
+  const idleSec={}; rs.forEach(ro=>{const cap=s.sh[ro.key].reduce((a,c,j)=>a+c*(Math.min((j+1)*SL,P.open)-j*SL),0); idleSec[ro.key]=cap-s.busy[ro.key];});
+  const totalIdle=Object.values(idleSec).reduce((a,b)=>a+b,0), idleYen=rs.reduce((a,ro)=>a+idleSec[ro.key]*P.wage[ro.key]/3600,0);
+  const L=[];
+  if(s.left>0){const by={}; let first=-1; for(let w=0;w<P.nslot;w++){ if(!s.sLeft[w]) continue; if(first<0) first=w; const len=Math.min((w+1)*SL,P.open)-w*SL; const cs=[["席",s.sSeat[w]/(P.seats*len)]].concat(rs.filter(ro=>s.sh[ro.key][w]>0).map(ro=>[ro.name,s.sb[ro.key][w]/(s.sh[ro.key][w]*len)])); let tp=cs.reduce((a,b)=>b[1]>a[1]?b:a); if(tp[0]==="席"&&s.sHw[w]>0.08*s.sSeat[w]&&s.sh.h[w]>0) tp=["ホール",1]; (by[tp[0]]=by[tp[0]]||{n:0,sl:[]}).n+=s.sLeft[w]; by[tp[0]].sl.push(w);} const rng=a=>{const runs=[]; for(const w of a){const r=runs[runs.length-1]; if(r&&r[1]===w-1) r[1]=w; else runs.push([w,w]);} return runs.map(([x,y])=>`${slotStr(x)}〜${minStr(P.startMin+Math.min((y+1)*30,P.open/60))}`).join("と");}; const parts=Object.entries(by).map(([k,v])=>k==="席"?`${rng(v.sl)}の${v.n}人は 席が埋まっていて帰ったとみられる。人を足しても減らない（席の回転を上げるか 席を増やす話になる）。`:`${rng(v.sl)}の${v.n}人は ${k}が追いつかずに帰ったとみられる。この時間に${k}の人を足すと減らせる。`); L.push([`お客さんが帰った`,`${s.left}人が外で待ちきれずに帰った。${parts.join("")}<br><small>帰った理由は 混み具合から見た推定。人数や設備を変えて比べると確かめられる。</small>`]);}
+  if(totalIdle>=3600*2) L.push(["手待ち",`手が空いていた時間が延べ${hm(totalIdle)}ある。人件費にすると約${yen(idleYen)}。すいている時間帯の人数を見直すと ここが減る。`]);
+  if(!L.length) L.push(["ネックに合わせる",`お客さんを帰さず 手待ちも少ない。時間帯ごとに いちばん先にいっぱいになる場所に人数を合わせられている。`]);
+  const over=Math.max(0,s.end-P.open), lastCrew=rs.reduce((a,ro)=>a+s.sh[ro.key][P.nslot-1]*P.wage[ro.key],0);
+  const ot=over>0?`閉店 ${esc(CFG.close)}。最後のお客さんが出て片付けが終わったのは <b>${clockStr(s.end)}</b>。<b>${hm(over)}</b>の延長で 人件費が <b>${yen(lastCrew*over/3600)}</b> 増えた。`:`閉店 ${esc(CFG.close)} までに 全員が食べ終わって帰った（延長なし）。`;
+  r.innerHTML=`<div class="grade"><div class="letter ${g}">${g}</div><div><p>今日の利益</p><p class="big">${yen(p)}</p><p class="note">いちばん儲かるシフトの例 ${yen(BEST.p)}</p></div></div>`+
+    cmp+eff+frT+slotT+
+    bkT+`<div class="lesson"><h4>1日で見た持ち場の忙しさ</h4><table class="neck" aria-label="持ち場の忙しさ"><tbody>${neckRows}</tbody></table></div>`+
+    `<div class="overtime">${ot}</div>`+
+    L.slice(0,2).map(([h,t])=>`<div class="lesson"><h4>${h}</h4><p>${t}</p></div>`).join("")+
+    `<div class="actions"><button class="ghost" id="useBest">例のシフトを試す</button></div>`;
+  r.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{SH=JSON.parse(JSON.stringify(rows[+b.dataset.fr].sh)); drawShift(); idle(); $("shiftBox").scrollIntoView({behavior:reduce?"auto":"smooth"});});
+  $("useBest").onclick=()=>{SH=JSON.parse(JSON.stringify(BEST.sh)); drawShift(); idle(); $("shiftBox").scrollIntoView({behavior:reduce?"auto":"smooth"});};
+  renderCalc(s,p,MAX,g);
+  if(!again) r.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
+}
+function renderCalc(s,p,MAX,g){
+  const rs=useRoles(), dishes=Math.round(s.mat/(P.mat||1));
+  const lab=rs.map(ro=>`${ro.name} 延べ${hTxt(s.sh[ro.key].reduce((a,c,j)=>a+c*(Math.min((j+1)*SL,P.open)-j*SL),0)/3600)} × ¥${n0(P.wage[ro.key])}`).join("<br>");
+  const rows=[
+    ["売上",`会計したお客さん ${n0(s.done)}人 × ¥${n0(P.price)}`,s.sales],
+    ["材料費",`作った皿 ${n0(dishes)}皿 × ¥${n0(P.mat)}`,-s.mat],
+    ["人件費",`${lab}${s.end>P.open?`<br><small>閉店後 ${clockStr(s.end)} まで 最後の時間帯の人数で延長</small>`:""}`,-labor(s)],
+  ];
+  const t2=`<div class="cwrap"><table class="cd"><thead><tr><th>項目</th><th>計算式（この日の数字）</th><th>金額</th></tr></thead><tbody>`+
+    rows.map(([a,b,v])=>`<tr><td>${a}</td><td>${b}</td><td class="r">${v<0?"−":""}${yen(Math.abs(v))}</td></tr>`).join("")+
+    `<tr class="sum"><td>利益</td><td>売上 − 材料費 − 人件費</td><td class="r">${yen(p)}</td></tr>`+
+    `<tr><td>逃した利益</td><td>帰ったお客さん ${n0(s.left)}人 ×（¥${n0(P.price)} − ¥${n0(P.mat)}）<br><small>損益には入らないが ネックの大きさの目安</small></td><td class="r">${yen(s.left*(P.price-P.mat))}</td></tr></tbody></table></div>`;
+  const t3=MAX==null?"":`<div class="cwrap"><table class="cd"><thead><tr><th>項目</th><th>計算式（この日の数字）</th><th>結果</th></tr></thead><tbody>`+
+    `<tr><td>お客さん</td><td>来店 ${n0(s.cust.length)}人 ＝ 食べた ${n0(s.done)}人 ＋ 帰った ${n0(s.left)}人</td><td class="r">${n0(s.cust.length)}人</td></tr>`+
+    `<tr><td>ランク</td><td>利益 ${yen(p)}／いちばん儲かる例 ${yen(MAX)}（${MAX?Math.round(p/MAX*100):0}%）<br><small>S：例 − ¥500 以上／A：例の85%以上／B：黒字／C：赤字</small></td><td class="r"><b>${g}</b></td></tr></tbody></table></div>`;
+  $("calcBody").innerHTML=`<h4 class="ch">お金</h4>${t2}${t3?`<h4 class="ch">お客さんとランク</h4>${t3}`:""}`;
+}
+
+// ===== 入力欄（ロジ用） =====
+function drawSlots(cfg){
+  const st=toMin(cfg.start), n=nSlots(cfg);
+  $("slots").innerHTML=Array.from({length:n},(_,i)=>`<label>${minStr(st+i*30)}<input id="s_${i}" type="number" min="0" value="${cfg.counts&&cfg.counts[i]!=null?cfg.counts[i]|0:0}"></label>`).join("");
+}
+function fillForm(cfg){
+  const set=(id,v)=>{$(id).value=v??"";};
+  set("f_name",cfg.name); set("f_start",cfg.start); set("f_close",cfg.close); set("f_lo",cfg.lo);
+  set("f_counter",cfg.counter); set("f_tables",cfg.tables); set("f_price",cfg.price); set("f_mat",cfg.mat);
+  set("f_blocks",cfg.blocks);
+  RK.forEach(k=>set("w_"+k,cfg.wage[k]));
+  ["cook","lead","batch","take","serve","clean","pay","wash","eat"].forEach(k=>set("f_"+k,cfg[k]));
+  drawFill(cfg.counter,cfg.tables,cfg.fill);
+  fillCust(cfg);
+}
+function readForm(){
+  const v=id=>$(id).value, num=id=>Number($(id).value);
+  const cfg={name:v("f_name"),start:v("f_start"),close:v("f_close"),lo:v("f_lo"),counter:num("f_counter"),tables:v("f_tables"),
+    counts:[],blocks:v("f_blocks"),price:num("f_price"),mat:num("f_mat"),wage:{},
+    cook:num("f_cook"),lead:num("f_lead"),batch:num("f_batch"),take:num("f_take"),serve:num("f_serve"),clean:num("f_clean"),pay:num("f_pay"),wash:num("f_wash"),eat:num("f_eat")};
+  const cu=readCust(Object.assign({},CFG,{start:v("f_start"),close:v("f_close")})); Object.assign(cfg,{patSet:cu.patSet,pats:null,patience:cu.patience});
+  RK.forEach(k=>{cfg.wage[k]=num("w_"+k);});
+  cfg.fill=readFill();
+  cfg.total=num("f_total"); cfg.shape=v("f_shape");
+  const n=nSlots(cfg); for(let i=0;i<n;i++){const e=$("s_"+i); cfg.counts.push(e?Math.max(0,Number(e.value)|0):0);}
+  // いまのシフトを区切りに合わせて持ち越す
+  const R=blockRanges(cfg); cfg.blockCrew=R.map(([a])=>{const ti=toMin(cfg.start)+a*30; const j=SH?Math.min(P.nslot-1,Math.max(0,Math.round((ti-P.startMin)/30))):0; return SH?RK.map(k=>SH[k][j]|0):[2,2,1,0];});
+  cfg.shift=null;
+  return cfg;
+}
+function checkCfg(c){
+  const e=[];
+  if(!c.start||!c.close||!c.lo) e.push("時刻が空いている");
+  else{ if(toMin(c.close)<=toMin(c.start)) e.push("閉店が開店より前"); if(toMin(c.lo)<=toMin(c.start)||toMin(c.lo)>toMin(c.close)) e.push("ラストオーダーが営業時間の外"); if(toMin(c.start)%30) e.push("開店は30分きざみ"); }
+  const seats=(c.counter|0)+parseTables(c.tables).reduce((s,t)=>s+t.size*t.count,0);
+  if(seats<1) e.push("席が0"); if(seats>80) e.push("席が多すぎる（80席まで）");
+  if(c.tables&&!parseTables(c.tables).length) e.push("テーブルの書き方は「2x3, 4x2」");
+  return e;
+}
+function arrNote(){const c=readForm(); const tot=c.counts.reduce((a,b)=>a+b,0); $("arrNote").textContent=`30分ごとの合計 ${tot}人。レジの記録から入れるときは 会計の時刻から食事の時間ぶん前にずらす。`;}
+function msg(t,err){$("msg").textContent=t; $("msg").className="msg"+(err?" err":"");}
+function load(cfg){
+  clearInterval(timer); timer=null; running=false;
+  applyConfig(cfg);
+  SH=JSON.parse(JSON.stringify(CFG.shift));
+  $("start").disabled=false; $("start").textContent="営業を始める"; $("reset").hidden=false; $("skip").hidden=false; $("fast").hidden=true;
+  $("calcBody").innerHTML=`<p class="cwait">営業を最後まで動かすと その日の数字を入れた計算式がここに出ます。</p>`;
+  build(); drawShift(); idle(); startBest();
+}
+function drawPats(){const st=toMin(CFG.start), n=nSlots(CFG);
+  $("pslots").innerHTML=Array.from({length:n},(_,i)=>`<label>${minStr(st+i*30)}<input id="ps_${i}" type="number" min="1" max="120" value="${CFG.pats[i]}"></label>`).join("");}
+function fillCust(cfg){const set=(id,v)=>{$(id).value=v??"";};
+  set("f_total",cfg.total||(cfg.counts||[]).reduce((a,b)=>a+b,0)); set("f_shape",cfg.shape||"both");
+  const ps=cfg.patSet||{noon:5,mid:15,night:15}; set("p_noon",ps.noon); set("p_mid",ps.mid); set("p_night",ps.night);
+  drawSlots(cfg); drawPats(); drawFill(cfg.counter,cfg.tables,cfg.fill); arrNote();}
+function readCust(base){const c=JSON.parse(JSON.stringify(base)), n=nSlots(c);
+  c.total=Number($("f_total").value)|0; c.shape=$("f_shape").value;
+  c.counts=Array.from({length:n},(_,i)=>{const e=$("s_"+i); return e?Math.max(0,Number(e.value)|0):0;});
+  c.patSet={noon:Number($("p_noon").value)||5,mid:Number($("p_mid").value)||15,night:Number($("p_night").value)||15};
+  c.pats=Array.from({length:n},(_,i)=>{const e=$("ps_"+i); return Math.max(1,Math.min(120,Number(e&&e.value)||c.patSet.mid));});
+  c.patience=c.patSet.mid*60; c.fill=readFill();
+  const R=blockRanges(c); c.blockCrew=R.map(([a])=>RK.map(k=>SH[k][a]|0)); c.shift=JSON.parse(JSON.stringify(SH));
+  return c;}
+let CUST0=null;
+function initCust(){
+  CUST0=JSON.parse(JSON.stringify(CFG));
+  fillCust(CFG);
+  $("custBox").addEventListener("input",()=>arrNote());
+  $("spread").onclick=()=>{const c=readCust(CFG); c.counts=spreadCounts(Math.max(0,c.total|0),c.shape,toMin(c.start),nSlots(c)); drawSlots(c); arrNote(); cmsg("型で割り振りました。お店とちがう時間帯だけ直してください。");};
+  $("pspread").onclick=()=>{const c=readCust(CFG); CFG.pats=patsFrom(c.patSet,toMin(CFG.start),nSlots(CFG)); drawPats(); cmsg("昼・間・夜の数字を30分ごとに入れました。");};
+  $("capply").onclick=()=>{const c=readCust(CFG); if(!c.counts.some(x=>x>0)){cmsg("お客さんの数が0です",true); return;} loadKeep(c); cmsg(`計算し直しました（来店${ARR.length}人）。いちばん儲かるシフトと一覧を裏で計算しています。`);};
+  $("creset").onclick=()=>{fillCust(CUST0); loadKeep(JSON.parse(JSON.stringify(CUST0))); cmsg("最初の数字に戻しました。");};
+}
+function cmsg(t,err){$("cmsg").textContent=t; $("cmsg").className="msg"+(err?" err":"");}
+// シフト表はそのままで お店の数字だけ入れ替える
+function loadKeep(cfg){const keep=JSON.parse(JSON.stringify(SH)); load(cfg); if(keep.k.length===SH.k.length){SH=keep; drawShift(); idle();} }
+function fillKeys(counter,tables){const k=[]; if(counter>0) k.push("c"); for(const t of parseTables(tables)) if(!k.includes(String(t.size))) k.push(String(t.size)); return k;}
+function drawFill(counter,tables,fill){const box=$("fillBox"); if(!box) return; fill=fill||{};
+  box.innerHTML=fillKeys(counter,tables).map(k=>`<label>${k==="c"?"カウンター":k+"人がけ"}<input id="fl_${k}" type="number" min="0" max="100" value="${fill[k]??defFill(k)}"></label>`).join("")||`<p class="note">席がありません</p>`;}
+function readFill(){const f={}; document.querySelectorAll("#fillBox input").forEach(e=>{f[e.id.slice(3)]=Math.max(0,Math.min(100,Number(e.value)||0));}); return f;}
+function initFill(){const s=$("fillStd"); if(!s) return; s.onclick=()=>{const cnt=$("f_counter")?Number($("f_counter").value):CFG.counter, tb=$("f_tables")?$("f_tables").value:CFG.tables; drawFill(cnt,tb,{});};}
+function initEditor(){
+  if(!EDITOR){$("editor").remove(); return;}
+  ["f_counter","f_tables"].forEach(id=>$(id).addEventListener("change",()=>drawFill(Number($("f_counter").value),$("f_tables").value,readFill())));
+  fillForm(CFG);
+  ["f_start","f_close"].forEach(id=>$(id).addEventListener("change",()=>{const c=readForm(); if(!checkCfg(c).length){c.counts=spreadCounts(c.total||0,c.shape,toMin(c.start),nSlots(c)); drawSlots(c);} arrNote();}));
+  $("apply").onclick=()=>{const c=readForm(), e=checkCfg(c); if(e.length){msg("直してください："+e.join("／"),true); return;} load(c); msg(`作り直しました（${P.seats}席・来店${ARR.length}人）。いちばん儲かるシフトを裏で計算しています。`);};
+  $("promo").onclick=()=>{const c=promoCfg(); fillForm(c); load(c); msg("プロモ用の見本にしました（26席・1日240人）。");};
+  $("preset").onclick=()=>{fillForm(PRESET); load(PRESET); msg("見本の数字に戻しました。");};
+  $("export").onclick=()=>{const c=readForm(); c.shift=SH; const t=JSON.stringify(c); $("json").value=t; try{navigator.clipboard.writeText(t).then(()=>msg("設定を書き出して コピーしました。")).catch(()=>msg("設定を書き出しました（下の欄からコピーしてください）。"));}catch(e){msg("設定を書き出しました（下の欄からコピーしてください）。");}};
+  $("import").onclick=()=>{try{const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),JSON.parse($("json").value)); const e=checkCfg(c); if(e.length){msg("読み込めません："+e.join("／"),true); return;} fillForm(c); load(c); msg("設定を読み込みました。");}catch(e){msg("読み込めません：JSONの形がちがいます",true);}};
+}
+$("start").onclick=start;
+$("skip").onclick=skip;
+$("fast").onclick=()=>{fast=!fast; $("fast").setAttribute("aria-pressed",String(fast));};
+$("reset").onclick=()=>{SH=JSON.parse(JSON.stringify(CFG.shift)); drawShift(); idle();};
+$("halfBtn").onclick=()=>{half=!half; $("halfBtn").setAttribute("aria-pressed",String(half)); drawShift();};
+// プロモ用の見本：全部の分析が出る数字（26席・1日240人・帰る人が出る）
+function promoCfg(){const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),{name:"見本のパスタ屋（プロモ用）",counter:10,tables:"2x4, 4x2",total:240,blockCrew:[[1,1,0,0],[3,2,1,0],[1,1,0,0],[2,2,0,0]],patience:300,patSet:{noon:5,mid:15,night:15},pats:null,shift:null});
+  c.counts=spreadCounts(240,c.shape,toMin(c.start),nSlots(c)); return c;}
+const START_CFG=STORE_CONFIG||(true?promoCfg():PRESET);
+applyConfig(START_CFG);
+SH=JSON.parse(JSON.stringify(CFG.shift));
+initCust(); initEditor(); initFill();
+load(CFG);
+const AMBAI_V="s";window.AMBAI_VER=AMBAI_V;
+/* 見本用：ペン（自分で変えられる）とカギ（お渡しのときに設定）のしるし */
+(function(){
+const VER=window.AMBAI_VER||"b";
+const PEN='<svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+const KEY='<svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const st=document.createElement("style");
+st.textContent=`.lk-ic{width:20px;height:20px;vertical-align:-4px}
+.lk-pen{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;color:var(--good,#0a7d3b);background:color-mix(in srgb,var(--good,#0a7d3b) 12%,transparent);border-radius:999px;padding:2px 9px 2px 6px;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.lk-box{background:var(--surface);border:1px dashed var(--line);border-radius:6px;padding:12px 14px;font-size:.88rem}
+.lk-box h3{margin:0 0 4px;font-size:1rem}
+.lk-box .lk-note{color:var(--muted);font-size:.78rem;margin:0 0 8px}
+.lk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.lk-item{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;font:inherit;color:var(--muted);background:color-mix(in srgb,var(--line) 35%,transparent);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;min-height:44px}
+.lk-item b{display:block;color:var(--fg);font-size:.82rem;font-weight:700}
+.lk-item span.v{display:block;font-family:var(--num,inherit);font-size:.85rem;color:var(--fg);opacity:.75}
+.lk-item i{display:block;font-style:normal;font-size:.72rem}
+.lk-item.ed{color:var(--fg);background:#e3f5e9;border:2px solid var(--good,#0a7d3b)}:root[data-theme=dark] .lk-item.ed{background:#123222}
+.lk-item.ed span.v{opacity:1}
+.lk-h2{margin-top:16px!important}
+@keyframes lkf{0%{box-shadow:0 0 0 4px #ffd84d}100%{box-shadow:0 0 0 0 transparent}}.lk-flash{animation:lkf 1.6s ease-out}
+.lk-tip{grid-column:1/-1;position:relative;margin:2px 0 4px;background:#ffd84d;color:#111;font-weight:800;font-size:.95rem;line-height:1.55;border-radius:8px;padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lk-tip::before{content:"";position:absolute;top:-8px;left:var(--ax,22px);border:8px solid transparent;border-top:0;border-bottom-color:#ffd84d}
+.lk-item[aria-expanded="true"]{outline:3px solid #ffd84d;outline-offset:1px}
+.lk-top{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.lk-top span{display:inline-flex;align-items:center;gap:4px}`;
+document.head.appendChild(st);
+const s2t=s=>{s=Math.round(+s);const m=Math.floor(s/60),r=s%60;return m&&r?`${m}分${r}秒`:m?`${m}分`:`${r}秒`;};
+const yen=n=>Number(n).toLocaleString("ja-JP")+"円";
+const tbl=t=>String(t||"").split(/[,、\s]+/).map(p=>{const m=p.match(/^(\d+)\s*[x×*]\s*(\d+)$/i);return m?`${m[1]}人がけ${m[2]}卓`:""}).filter(Boolean).join("・");
+function items(){
+  const c=CFG; if(!c) return [];
+  const sum=(c.counts||[]).reduce((a,b)=>a+(+b||0),0);
+  const pat=typeof patTxt==="function"?patTxt():s2t(c.patience||0);
+  const fill=typeof fillTxt==="function"?fillTxt():"お店に合わせて";
+  const w=c.wage||{};
+  const all=[
+    {k:"hours",t:"営業時間",v:`${c.start}〜${c.close}（ラストオーダー ${c.lo}）`,ed:"p"},
+    {k:"seats",t:"席の数と形",v:[c.counter?`カウンター${c.counter}席`:"",tbl(c.tables)].filter(Boolean).join("・"),ed:"p"},
+    {k:"cust",t:"1日の客数と 混む時間",v:`1日${sum}人（30分ごとの来方つき）`,ed:"sp"},
+    {k:"pat",t:"待てる時間",v:pat,ed:"sp"},
+    {k:"fill",t:"混んだときに埋まる席の割合",v:fill,ed:"sp"},
+    {k:"cook",t:"料理の時間",v:`出るまで${s2t(c.lead??c.cook)}・手を動かす${s2t(c.cook)}`,ed:"p"},
+    {k:"money",t:"客単価・材料費",v:`${yen(c.price)}・${yen(c.mat)}`,ed:"p"},
+    {k:"wage",t:"時給",v:`厨房${yen(w.k)}・ホール${yen(w.h)}・レジ${yen(w.r)}`,ed:"p"}
+  ];
+  all.forEach(x=>{x.tg=["cust","pat","fill"].includes(x.k)?"custBox":"editor";});
+  return all;
+}
+const DEMO_ED={b:[],s:["cust","pat","fill"],p:["cust","pat"]};
+function locked(){return items().filter(x=>!DEMO_ED[VER].includes(x.k)&&!(VER==="p"&&x.k==="fill")).concat(VER==="p"?[{k:"menu",t:"メニュー・設備・何人組で来るか",v:"見本のパスタ屋のまま",tg:"editor"}]:[]);}
+function editable(){const L=items().filter(x=>DEMO_ED[VER].includes(x.k));
+  const all=L.concat([{k:"crew",t:"厨房・ホール・レジの人数",v:"区切りごと・30分ごとに",tg:"shiftBox"}]);
+  const pos=id=>{const el=document.getElementById(id); if(!el) return 1e9; let n=0,x=el; while(x=x.previousElementSibling) n++; let d=el,depth=[]; while(d&&d!==document.body){let i=0,y=d;while(y=y.previousElementSibling)i++;depth.unshift(i);d=d.parentElement;} return depth.map(i=>String(i).padStart(4,"0")).join(".");};
+  return all.map((x,i)=>({x,i,p:pos(x.tg)})).sort((a,b)=>a.p<b.p?-1:a.p>b.p?1:a.i-b.i).map(o=>o.x);}
+const esc=x=>String(x).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function card(x,cls){return `<button type="button" class="lk-item ${cls}" data-k="${x.k}" data-t="${esc(x.t)}" data-tg="${x.tg||""}"><span><b>${esc(x.t)}</b><span class="v">${esc(x.v)}</span></span></button>`;}
+function render(){
+  const box=document.getElementById("lkBox"); if(!box) return;
+  const L=locked(), E=editable();
+  const keyHead=VER==="p"?`<h3>${KEY} 見本では固定の数字</h3>
+  <p class="lk-note">いまは見本のパスタ屋の数字です。ご購入いただくと お店の数字を入れてお渡しし すべての数字を自分で変えられます。</p>`:`<h3>${KEY} お渡しのときに設定する数字</h3>
+  <p class="lk-note">買っていただいたあと お店の数字を聞いて ここに入れてからお渡しします。この版では あとから自分では変えません。いまは見本のお店の数字が入っています。</p>`;
+  const keyPart=L.length?keyHead+`<div class="lk-list">${L.map(x=>card(x,"")).join("")}</div>`:"";
+  const penPart=`<h3 class="lk-h2"><span style="color:var(--good,#0a7d3b)">${PEN}</span> 自分で変えられる数字</h3>
+  <p class="lk-note">初期値が入っています。自由に変えられます。押すと その数字を変える欄に移ります。</p>
+  <div class="lk-list">${E.map(x=>card(x,"ed")).join("")}</div>`;
+  box.innerHTML=keyPart+penPart;
+  if(VER==="p") setTimeout(()=>document.querySelectorAll("#editor input,#editor select,#editor textarea,#editor button").forEach(e=>{e.disabled=true;}),0);
+  box.querySelectorAll(".lk-item:not(.ed)").forEach(b=>b.onclick=()=>{
+    const open=b.nextElementSibling&&b.nextElementSibling.classList.contains("lk-tip");
+    box.querySelectorAll(".lk-tip").forEach(x=>x.remove());
+    box.querySelectorAll(".lk-item").forEach(x=>x.setAttribute("aria-expanded","false"));
+    if(open) return;
+    b.setAttribute("aria-expanded","true");
+    const k=b.dataset.k, up=VER==="p"?"ご購入いただくと 自分で変えられます。":(VER==="b"&&["cust","pat","fill"].includes(k))?"自分で変えたいときは スタンダードかプレミアムで変えられます。":"自分で変えたいときは プレミアムで変えられます。";
+    const head=VER==="p"?`「${esc(b.dataset.t)}」は 見本では固定です。`:`「${esc(b.dataset.t)}」は お渡しのときに お店の数字を入れます。`;
+    b.insertAdjacentHTML("afterend",`<div class="lk-tip" role="status" style="--ax:${Math.max(14,b.offsetLeft-b.parentNode.offsetLeft+24)}px">${head}<br>${up}</div>`);
+  });
+  box.querySelectorAll(".lk-item.ed").forEach(b=>b.onclick=()=>{
+    const t=document.getElementById(b.dataset.tg); if(!t) return;
+    if(t.tagName==="DETAILS") t.open=true;
+    t.scrollIntoView({behavior:"smooth",block:"start"});
+    t.classList.remove("lk-flash"); void t.offsetWidth; t.classList.add("lk-flash");
+  });
+}
+function pen(el){ if(!el||el.querySelector(".lk-pen")) return; el.insertAdjacentHTML("beforeend",`<span class="lk-pen">${PEN}自分で変えられる</span>`); }
+function boot(){
+  const mis=document.getElementById("mission");
+  const legend=`<div class="lk-top"><span style="color:var(--good,#0a7d3b)">${PEN}<span style="color:var(--muted)">自分で変えられる</span></span>${VER==="p"?"":`<span>${KEY}お渡しのときに設定</span>`}</div>`;
+  document.body.insertAdjacentHTML("afterbegin",`<a href="../index.html#standard" style="display:block;padding:10px 16px;font-weight:700;font-size:.9rem;color:var(--fg);background:var(--surface);border-bottom:1px solid var(--line);text-decoration:none">← Ambai Lab にもどる</a>`);
+  if(mis){ mis.insertAdjacentHTML("afterend",`<section class="lk-box" id="lkBox"></section>`); }
+  pen(document.querySelector("#shiftBox h3"));
+  pen(document.querySelector("#custBox summary"));
+  if(VER==="p"){ const sm=document.querySelector("#editor summary"); if(sm) sm.insertAdjacentHTML("beforeend",`<span class="lk-pen" style="color:var(--muted);background:color-mix(in srgb,var(--line) 50%,transparent)">${KEY}見本では固定</span>`);
+    document.querySelectorAll("#editor input,#editor select,#editor textarea,#editor button").forEach(e=>{e.disabled=true;});
+    const ap=document.getElementById("apply"); if(ap) ap.style.display="none"; }
+  const rs=document.getElementById("result"); if(rs&&!document.getElementById("lkSample")) rs.insertAdjacentHTML("beforebegin",`<p id="lkSample" style="margin:12px 0 4px;font-weight:700;font-size:.9rem;background:#fff4c2;color:#111;border-radius:6px;padding:8px 12px">この結果は 見本のお店の条件での試算です。</p>`);
+  render();
+  if(typeof applyConfig==="function"){const ac=applyConfig; applyConfig=function(){const r=ac.apply(this,arguments); try{render();}catch(e){} return r;};}
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
+setTimeout(()=>{try{render();}catch(e){}},300);
+})();
+
+})();
+
+</script>
+</body>
+</html>
