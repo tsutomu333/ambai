@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>お店の人数シミュレーター スタンダード（確認用）</title>
+<title>お店の人数シミュレーター スタンダード（見本）</title>
 <meta name="claude:search" content="お店の人数シミュレータースタンダードの見本。見本のパスタ屋で 厨房・ホール・レジの人数を変えて お客さんの流れと1日の利益を動かして確かめる。自分で変えられる数字とお渡しのときに設定する数字がしるしでわかる。">
-<meta name="claude:search" content="飲食店の1日の営業を30分ごとに動かし 厨房・ホール・レジの人数を時間帯ごとに変えて 待ちや帰るお客さんと利益を比べるシミュレーター。席の図とシフト表があり いちばん儲かるシフトの例と今のシフトとの差を出す。人数シミュレーター スタンダード版の確認用。お客さんの数と待てる時間も変えられる。">
+<meta name="claude:search" content="飲食店の1日の営業を30分ごとに動かし 厨房・ホール・レジの人数を時間帯ごとに変えて 待ちや帰るお客さんと利益を比べるシミュレーター。席の図とシフト表があり いちばん儲かるシフトの例と今のシフトとの差を出す。人数シミュレーター スタンダード版の見本。お客さんの数と待てる時間も変えられる。">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,7 +263,7 @@ table.cd td:first-child{white-space:nowrap}
     <div class="row">
       <button class="go" id="apply">この数字で作り直す</button>
       <button id="preset">見本の数字に戻す</button>
-      <button id="promo">プロモ用の見本</button>
+      <button id="promo">見本の数字を入れる</button>
       <button id="export">設定を書き出す</button>
       <button id="import">設定を読み込む</button>
     </div>
@@ -933,7 +933,7 @@ function initEditor(){
   fillForm(CFG);
   ["f_start","f_close"].forEach(id=>$(id).addEventListener("change",()=>{const c=readForm(); if(!checkCfg(c).length){c.counts=spreadCounts(c.total||0,c.shape,toMin(c.start),nSlots(c)); drawSlots(c);} arrNote();}));
   $("apply").onclick=()=>{const c=readForm(), e=checkCfg(c); if(e.length){msg("直してください："+e.join("／"),true); return;} load(c); msg(`作り直しました（${P.seats}席・来店${ARR.length}人）。いちばん儲かるシフトを裏で計算しています。`);};
-  $("promo").onclick=()=>{const c=promoCfg(); fillForm(c); load(c); msg("プロモ用の見本にしました（26席・1日240人）。");};
+  $("promo").onclick=()=>{const c=promoCfg(); fillForm(c); load(c); msg("見本の数字にしました（26席・1日240人）。");};
   $("preset").onclick=()=>{fillForm(PRESET); load(PRESET); msg("見本の数字に戻しました。");};
   $("export").onclick=()=>{const c=readForm(); c.shift=SH; const t=JSON.stringify(c); $("json").value=t; try{navigator.clipboard.writeText(t).then(()=>msg("設定を書き出して コピーしました。")).catch(()=>msg("設定を書き出しました（下の欄からコピーしてください）。"));}catch(e){msg("設定を書き出しました（下の欄からコピーしてください）。");}};
   $("import").onclick=()=>{try{const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),JSON.parse($("json").value)); const e=checkCfg(c); if(e.length){msg("読み込めません："+e.join("／"),true); return;} fillForm(c); load(c); msg("設定を読み込みました。");}catch(e){msg("読み込めません：JSONの形がちがいます",true);}};
@@ -943,8 +943,8 @@ $("skip").onclick=skip;
 $("fast").onclick=()=>{fast=!fast; $("fast").setAttribute("aria-pressed",String(fast));};
 $("reset").onclick=()=>{SH=JSON.parse(JSON.stringify(CFG.shift)); drawShift(); idle();};
 $("halfBtn").onclick=()=>{half=!half; $("halfBtn").setAttribute("aria-pressed",String(half)); drawShift();};
-// プロモ用の見本：全部の分析が出る数字（26席・1日240人・帰る人が出る）
-function promoCfg(){const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),{name:"見本のパスタ屋（プロモ用）",counter:10,tables:"2x4, 4x2",total:240,blockCrew:[[1,1,0,0],[3,2,1,0],[1,1,0,0],[2,2,0,0]],patience:300,patSet:{noon:5,mid:15,night:15},pats:null,shift:null});
+// 見本の数字：全部の分析が出る数字（26席・1日240人・帰る人が出る）
+function promoCfg(){const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),{name:"見本のパスタ屋",counter:10,tables:"2x4, 4x2",total:240,blockCrew:[[1,1,0,0],[3,2,1,0],[1,1,0,0],[2,2,0,0]],patience:300,patSet:{noon:5,mid:15,night:15},pats:null,shift:null});
   c.counts=spreadCounts(240,c.shape,toMin(c.start),nSlots(c)); return c;}
 const START_CFG=STORE_CONFIG||(true?promoCfg():PRESET);
 applyConfig(START_CFG);
