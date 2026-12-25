@@ -247,7 +247,7 @@ function confirm_(){const W=checks();
  const tb=(S.tables||D.tables).map((r,i)=>`${r[0]??D.tables[i]?.[0]??"?"}人がけ${r[1]??D.tables[i]?.[1]??"?"}卓`).join("・");
  $("conf").innerHTML=R.map(([l,k,d,u=""])=>{const x=val(k,d); return `<tr><td>${l}</td><td>${esc(x.v)}${u}${x.def?'<span class="def">初期値</span>':""}</td></tr>`;}).join("")+`<tr><td>テーブル</td><td>${esc(tb)}${S.tables?"":'<span class="def">初期値</span>'}</td></tr>`+(PLAN==="premium"?`<tr><td>メニュー</td><td>${esc((S.menus||D.menus.map(r=>r.map(()=>null))).map((r,i)=>{const d=D.menus[i]||[]; return `${r[0]??d[0]??"?"} ${r[1]??d[1]??"?"}%・${r[6]??d[6]??D.price}円・材料費${r[7]??d[7]??D.mat}円`;}).join("／"))}${S.menus?"":'<span class="def">初期値</span>'}</td></tr>`:"");
  $("send").onclick=async()=>{ $("send").disabled=true; $("sendMsg").textContent="送っています…"; const ok=await push(true); $("send").disabled=false;
-  $("sendMsg").textContent=ok?"受け取りました。3営業日以内に お店用のアプリと報告資料のダウンロード用リンクを メールでお送りします。直したいときは このページから直して もう一度送ってください。":"送れませんでした。少し待ってから もう一度押してください。"; };
+  $("sendMsg").textContent=ok?"受け取りました。3営業日以内（土日・年末年始をのぞく）に お店用のアプリと報告資料のダウンロード用リンクを メールでお送りします。直したいときは このページから直して もう一度送ってください。":"送れませんでした。少し待ってから もう一度押してください。"; };
 }
 $("next").onclick=()=>{if(step<STEPS.length-1){push(false); step++; render();}};
 $("back").onclick=()=>{if(step>0){push(false); step--; render();}};

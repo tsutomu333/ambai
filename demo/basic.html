@@ -226,7 +226,7 @@ table.cd td:first-child{white-space:nowrap}
   <p class="mission" id="mission"></p>
 
   <details class="editor" id="editor">
-    <summary>お店の数字を入れる（ロジ用・納品する版では消す）</summary>
+    <summary>お店の数字を入れる</summary>
     <p class="note">入れたら「この数字で作り直す」を押す。お店に渡す版では この欄はなくなります。</p>
     <h4>お店</h4>
     <div class="fgrid">
@@ -237,7 +237,7 @@ table.cd td:first-child{white-space:nowrap}
       <label>カウンター席<input id="f_counter" type="number" min="0" max="40"></label>
       <label>テーブル（人数x卓数）<input id="f_tables" placeholder="2x3, 4x2"></label>
       <label>客単価（円）<input id="f_price" type="number" min="0" step="10"></label>
-      <label>原価（円）<input id="f_mat" type="number" min="0" step="10"></label>
+      <label>材料費（円）<input id="f_mat" type="number" min="0" step="10"></label>
     </div>
     <h4>お客さんの来方（30分ごと）</h4>
     <div class="fgrid">
@@ -247,7 +247,7 @@ table.cd td:first-child{white-space:nowrap}
     </div>
     <div class="slots" id="slots"></div>
     <p class="note" id="arrNote"></p>
-    <h4>席の埋まる割合（%・組の都合で 混んでも埋まらない分を引く）</h4>
+    <h4>混んだときに埋まる席の割合（%・組の都合で 混んでも埋まらない分を引く）</h4>
     <div class="fgrid" id="fillBox"></div>
     <div class="row" style="margin-top:6px"><button type="button" id="fillStd">初期値で入れる</button></div>
     <p class="note">初期値：カウンター90%・2人がけ75%・3人がけ70%・4人がけ65%・5人以上60%。お店とちがうところだけ直す。</p>
@@ -652,7 +652,7 @@ function build(){
     `お客さんの来方は 30分ごとの人数で決めている（${BLK.length?"":""}合計${ARR.length}人）。30分の中では同じ間かくで来る。毎日同じ。`,
     `レジの記録から来店数を作るときは 会計の時刻から食事の時間ぶん前にずらしている（会計の時刻は来店の時刻ではないため）。`,
     `作業の時間（料理が出るまで${secTxt(P.lead)}・そのうち手を動かす${secTxt(P.cook)}・まとめて${P.batch}皿まで・注文${secTxt(P.take)}・配膳${secTxt(P.serve)}・片付け${secTxt(P.clean)}・会計${secTxt(P.pay)}・食事${hm(P.eat)}）と 待てる時間${hm(P.patience)}は お店で聞いた数字をもとにした目安。`,
-    `席の埋まる割合（${fillTxt()}）は 一般的な初期値をもとにした目安。使える席の数は席の形ごとに切り捨て。グループの組み方を1組ずつ動かすことはしていない。`,
+    `混んだときに埋まる席の割合（${fillTxt()}）は 一般的な初期値をもとにした目安。使える席の数は席の形ごとに切り捨て。グループの組み方を1組ずつ動かすことはしていない。`,
     `お客さんは1人ずつ来て1皿ずつ頼む。グループで来ることや 仕込み・休憩・ほかの仕事は入れていない。`,
     `料理は「注文から出るまでの時間」「そのうち手を動かす時間」「まとめて作れる皿の数」の3つで表している。手を動かす作業は待つ時間の中に重なるものとしている。メニューはどれも同じ時間とみなす。設備で上限があるのは席だけ。`,
     `まとめて作った料理は同時にできあがるとみなしている（盛り付けの順番の差は入れていない）。運ぶのは1皿ずつなので お客さんに届く時間はホールの人数でずれる。`,
@@ -825,7 +825,7 @@ function renderCalc(s,p,MAX,g){
   $("calcBody").innerHTML=`<h4 class="ch">お金</h4>${t2}${t3?`<h4 class="ch">お客さんとランク</h4>${t3}`:""}`;
 }
 
-// ===== 入力欄（ロジ用） =====
+// ===== 入力欄 =====
 function drawSlots(cfg){
   const st=toMin(cfg.start), n=nSlots(cfg);
   $("slots").innerHTML=Array.from({length:n},(_,i)=>`<label>${minStr(st+i*30)}<input id="s_${i}" type="number" min="0" value="${cfg.counts&&cfg.counts[i]!=null?cfg.counts[i]|0:0}"></label>`).join("");
