@@ -48,7 +48,7 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
  <div class="dbox"><p class="dh">お店の数字の扱い</p>
   <p><b>いただくもの</b>：営業時間・席・客数・料理の時間・値段・時給などのお店の数字です。</p>
   <p><b>名前を付けません</b>：数字にはお店の名前を付けず 注文番号だけで扱います。お店の大事な数字なので もし外に出ても どのお店のものかわからないようにしています。</p>
-  <p><b>3日で消します</b>：納品から3日たったら消します。いらなくなった数字を持ち続けないためです。</p></div>
+  <p><b>7日で消します</b>：納品から7日たったら消します。いらなくなった数字を持ち続けないためです。</p></div>
  <p>うすく出ている数字は 初期値です。お店とちがうところだけ直してください。わからない欄は 空けたままで大丈夫です（初期値で作ります）。</p>
  <p>入れた数字は このブラウザに自動で保存されます。途中で閉じても 同じリンクから続きを入れられます。</p>
  <p class="imp">作り直しのときは <label class="implink">前回お返しした数字のファイルを読み込む<input type="file" id="impFile" accept=".json,application/json" hidden></label></p>
@@ -247,7 +247,7 @@ function confirm_(){const W=checks();
  const tb=(S.tables||D.tables).map((r,i)=>`${r[0]??D.tables[i]?.[0]??"?"}人がけ${r[1]??D.tables[i]?.[1]??"?"}卓`).join("・");
  $("conf").innerHTML=R.map(([l,k,d,u=""])=>{const x=val(k,d); return `<tr><td>${l}</td><td>${esc(x.v)}${u}${x.def?'<span class="def">初期値</span>':""}</td></tr>`;}).join("")+`<tr><td>テーブル</td><td>${esc(tb)}${S.tables?"":'<span class="def">初期値</span>'}</td></tr>`+(PLAN==="premium"?`<tr><td>メニュー</td><td>${esc((S.menus||D.menus.map(r=>r.map(()=>null))).map((r,i)=>{const d=D.menus[i]||[]; return `${r[0]??d[0]??"?"} ${r[1]??d[1]??"?"}%・${r[6]??d[6]??D.price}円・材料費${r[7]??d[7]??D.mat}円`;}).join("／"))}${S.menus?"":'<span class="def">初期値</span>'}</td></tr>`:"");
  $("send").onclick=async()=>{ $("send").disabled=true; $("sendMsg").textContent="送っています…"; const ok=await push(true); $("send").disabled=false;
-  $("sendMsg").textContent=ok?"受け取りました。3営業日以内に お店用のアプリと報告資料のダウンロード用リンクを メールでお送りします。直したいときは このページから直して もう一度送ってください。":"送れませんでした。少し待ってから もう一度押してください。"; };
+  $("sendMsg").textContent=ok?"受け取りました。3営業日以内（土日・年末年始をのぞく）に お店用のアプリと報告資料のダウンロード用リンクを メールでお送りします。直したいときは このページから直して もう一度送ってください。":"送れませんでした。少し待ってから もう一度押してください。"; };
 }
 $("next").onclick=()=>{if(step<STEPS.length-1){push(false); step++; render();}};
 $("back").onclick=()=>{if(step>0){push(false); step--; render();}};

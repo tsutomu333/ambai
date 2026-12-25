@@ -86,9 +86,9 @@ td small{display:block;color:var(--mute);font-size:13px;line-height:1.45;margin-
 <script>
 {
 const P=[
- {n:"ベーシック",c:"var(--b)",pr:"15,000円",f:"今あるお店",o:"人数だけを変えて いちばん儲かるシフトを探す"},
- {n:"スタンダード",c:"var(--s)",pr:"30,000円",f:"今あるお店",o:"客数や来方も自分で変えて 何度でも出し直せる"},
- {n:"プレミアム",c:"var(--p)",pr:"60,000円",f:"これから開くお店・設備や席から見直したいお店",o:"メニュー・設備・席まで入れて 損しているところを見つける"}
+ {n:"ベーシック",c:"var(--b)",pr:"15,000円（税込）",f:"今あるお店",o:"人数だけを変えて いちばん儲かるシフトを探す"},
+ {n:"スタンダード",c:"var(--s)",pr:"30,000円（税込）",f:"今あるお店",o:"客数や来方も自分で変えて 何度でも出し直せる"},
+ {n:"プレミアム",c:"var(--p)",pr:"60,000円（税込）",f:"これから開くお店・設備や席から見直したいお店",o:"メニュー・設備・席まで入れて 損しているところを見つける"}
 ];
 document.getElementById("plans").innerHTML=P.map(p=>`<div class="plan" style="--c:${p.c}"><h2>${p.n}</h2><div class="price">${p.pr}</div><p class="for">${p.f}</p><p class="one">${p.o}</p></div>`).join("");
 const R=[

@@ -1009,7 +1009,7 @@ function renderCalc(s,p,MAX,g){
   $("calcBody").innerHTML=`<h4 class="ch">お金</h4>${t2}${t3?`<h4 class="ch">お客さんとランク</h4>${t3}`:""}`;
 }
 
-// ===== 入力欄（ロジ用） =====
+// ===== 入力欄 =====
 function drawSlots(cfg){
   const st=toMin(cfg.start), n=nSlots(cfg);
   $("slots").innerHTML=Array.from({length:n},(_,i)=>`<label>${minStr(st+i*30)}<input id="s_${i}" type="number" min="0" value="${cfg.counts&&cfg.counts[i]!=null?cfg.counts[i]|0:0}"></label>`).join("");
@@ -1130,7 +1130,7 @@ function initEditor(){
   ["editor","custBox"].forEach(id=>$(id).addEventListener("input",()=>markDefaults()));
   ["f_start","f_close"].forEach(id=>$(id).addEventListener("change",()=>{const c=readForm(); if(!checkCfg(c).length){c.counts=spreadCounts(c.total||0,c.shape,toMin(c.start),nSlots(c)); drawSlots(c);} arrNote();}));
   $("apply").onclick=()=>{const c=readForm(), e=checkCfg(c); markDefaults(); if(e.length){msg("直してください："+e.join("／"),true); return;} load(c); msg(`作り直しました（${P.seats}席・来店${ARR.length}人）。いちばん儲かるシフトを裏で計算しています。`);};
-  $("promo").onclick=()=>{const c=promoCfg(); fillForm(c); load(c); msg("見本の数字にしました（20席・1日190人・パスタ鍋1台）。");};
+  $("promo").onclick=()=>{const c=promoCfg(); fillForm(c); load(c); msg("見本の数字にしました（20席・1日210人・パスタ鍋1台）。");};
   $("preset").onclick=()=>{const T=TYPES[$("f_type").value]||PRESET; fillForm(T); load(T); markDefaults(); msg(`${T.label}の見本を入れました。お店とちがうところだけ直して「この数字で作り直す」を押してください。`);};
   $("export").onclick=()=>{const c=readForm(); c.shift=SH; const t=JSON.stringify(c); $("json").value=t; try{navigator.clipboard.writeText(t).then(()=>msg("設定を書き出して コピーしました。")).catch(()=>msg("設定を書き出しました（下の欄からコピーしてください）。"));}catch(e){msg("設定を書き出しました（下の欄からコピーしてください）。");}};
   $("import").onclick=()=>{try{const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),JSON.parse($("json").value)); const e=checkCfg(c); if(e.length){msg("読み込めません："+e.join("／"),true); return;} fillForm(c); load(c); markDefaults(); msg("設定を読み込みました。");}catch(e){msg("読み込めません：JSONの形がちがいます",true);}};
@@ -1140,7 +1140,7 @@ $("skip").onclick=skip;
 $("fast").onclick=()=>{fast=!fast; $("fast").setAttribute("aria-pressed",String(fast));};
 $("reset").onclick=()=>{SH=JSON.parse(JSON.stringify(CFG.shift)); drawShift(); idle();};
 $("halfBtn").onclick=()=>{half=!half; $("halfBtn").setAttribute("aria-pressed",String(half)); drawShift();};
-// 見本の数字：全部の分析が出る数字（26席・1日240人・帰る人が出る）
+// 見本の数字：全部の分析が出る数字（20席・1日210人・帰る人が出る）
 function promoCfg(){const c=Object.assign(JSON.parse(JSON.stringify(PRESET)),{name:"見本のパスタ屋",counter:4,tables:"2x4, 4x2",total:210,eqs:[{name:"パスタ鍋",units:1,cap:4}],grp:[40,35,15,10],blockCrew:[[1,1,0,0],[3,2,1,0],[1,1,0,0],[1,1,0,0]],pats:null,shift:null});
   c.counts=spreadCounts(210,c.shape,toMin(c.start),nSlots(c)); return c;}
 const START_CFG=STORE_CONFIG||(true?promoCfg():PRESET);
