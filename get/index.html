@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Ambai Lab お渡しのページ</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e4dfd6;--paper:#faf7f2;--card:#fff;--accent:#94405f;--soft:#f5e6ec;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 var(--sans)}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;height:64px;gap:10px}
+.mark{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:15px}
+.name{font-family:var(--serif);font-size:22px}.name small{font:12px var(--sans);color:var(--muted);margin-left:6px;letter-spacing:.08em}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(26px,5vw,34px);line-height:1.3;margin:28px 0 10px}
+p{margin:0 0 12px}.sub{color:var(--muted);font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:12px}
+input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:6px;font:17px var(--sans);padding:12px;border:1px solid #8a909c;border-radius:8px;background:#fff;color:var(--ink)}
+button{font:700 17px var(--sans);min-height:48px;padding:10px 22px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{color:#a3261b;font-weight:700}.ok{color:#0a6b33;font-weight:700}
+.dl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.dl:first-child{border-top:0;padding-top:0}
+.dl div{flex:1 1 260px}.dl b{display:block}.dl span{display:block;color:var(--muted);font-size:14px;line-height:1.6}
+.note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="mark">塩</span><span class="name">Ambai<small>LAB</small></span></div></header>
+<main class="wrap">
+<h1>お店用のアプリと報告資料のお渡し</h1>
+<section class="box" id="ask">
+<form id="f"><label>お店の名前<input type="text" id="n" autocomplete="off" required></label>
+<p class="sub">お申し込みのときに入れたお店の名前を入れてください。</p>
+<button id="go">開く</button> <p id="m" role="status" style="margin:12px 0 0"></p></form>
+</section>
+<section id="list" hidden>
+<p class="note" id="until"></p>
+<div class="box" id="files"></div>
+<p class="sub">入れた数字にまちがいがあったときは 7日以内にお届けのメールに返信してください。1回は無料で直します。</p>
+</section>
+<section class="box" id="end" hidden><p id="endmsg" style="margin:0"></p></section>
+<p class="sub" id="help">開かないときは お届けのメールに返信してください。</p>
+</main>
+<script>
+(()=>{
+const API="https://ambai.tkg1-11-14.workers.dev",$=i=>document.getElementById(i),token=location.hash.slice(1);
+const end=t=>{$("ask").hidden=$("list").hidden=true;$("end").hidden=false;$("endmsg").textContent=t;};
+const EXP="このリンクは 期限（お渡しから7日）が過ぎているか 正しくないようです。お届けのメールのリンクを もう一度確かめてください。";
+const call=async(p,b)=>{const r=await fetch(API+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{code:j.error});return j;};
+const F=[["app","お店用アプリ","パソコンのブラウザ（Chrome・Edge・Safari など）で開いてください。インストールもネットもいりません。","お店用アプリ.html","text/html"],["pdf","報告資料","お店の名前入りのPDFです。","報告資料.pdf","application/pdf"],["num","お店の数字のファイル","作り直すときに使うので 保管してください。","お店の数字.json","application/json"]];
+if(!/^[0-9a-f]{32}$/.test(token)){end(EXP);return;}
+const fail=(e,m)=>{if(e.code==="expired"||e.code==="bad link")return end(EXP);m.className="err";m.textContent=e.code==="name"?"お店の名前が合いませんでした。お申し込みのときに入れた名前を もう一度確かめてください。":e.code==="locked"?"まちがいが続いたので 1日止めています。お届けのメールに返信してください。":"つながりませんでした。少し待ってから もう一度押してください。";};
+$("f").onsubmit=async ev=>{ev.preventDefault();const m=$("m"),name=$("n").value;$("go").disabled=true;m.className="sub";m.textContent="確かめています…";
+ try{const j=await call("/dl/open",{token,name});m.textContent="";$("ask").hidden=true;$("list").hidden=false;
+  const d=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",weekday:"short",hour:"numeric",minute:"2-digit"}).format(new Date(j.exp));
+  $("until").textContent=`${d}までに 3つとも保存してください。過ぎると開けなくなり お渡しできなくなります。`;
+  for(const [w,t,s,fn,ty] of F){const row=document.createElement("div");row.className="dl";row.innerHTML=`<div><b>${t}</b><span>${s}</span><span role="status"></span></div><button type="button" aria-label="${t}をダウンロード">ダウンロード</button>`;const st=row.querySelector("[role=status]"),bt=row.querySelector("button");
+   bt.onclick=async()=>{bt.disabled=true;st.className="";st.textContent="用意しています…";try{const {data}=await call("/dl/file",{token,name,which:w});const part=w==="pdf"?Uint8Array.from(atob(data),c=>c.charCodeAt(0)):data;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([part],{type:ty}));a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);st.className="ok";st.textContent="ダウンロードしました";}catch(e){fail(e,st);}bt.disabled=false;};
+   $("files").append(row);}
+ }catch(e){fail(e,m);}$("go").disabled=false;};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Ambai Lab 納品を置く（管理用）</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e4dfd6;--paper:#faf7f2;--card:#fff;--accent:#94405f;--soft:#f5e6ec;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 var(--sans)}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;height:64px;gap:10px}
+.mark{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:15px}
+.name{font-family:var(--serif);font-size:22px}.name small{font:12px var(--sans);color:var(--muted);margin-left:6px;letter-spacing:.08em}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(26px,5vw,34px);line-height:1.3;margin:28px 0 10px}
+p{margin:0 0 12px}.sub{color:var(--muted);font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:12px}
+input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:6px;font:17px var(--sans);padding:12px;border:1px solid #8a909c;border-radius:8px;background:#fff;color:var(--ink)}
+button{font:700 17px var(--sans);min-height:48px;padding:10px 22px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{color:#a3261b;font-weight:700}.ok{color:#0a6b33;font-weight:700}
+.dl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.dl:first-child{border-top:0;padding-top:0}
+.dl div{flex:1 1 260px}.dl b{display:block}.dl span{display:block;color:var(--muted);font-size:14px;line-height:1.6}
+.note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="mark">塩</span><span class="name">Ambai<small>LAB</small></span></div></header>
+<main class="wrap">
+<h1>納品を置く（管理用）</h1>
+<form class="box" id="f">
+<label>納品のファイル<input type="file" id="b" accept=".json" required style="margin-top:6px;font-size:16px"></label>
+<div class="note" id="info" hidden></div>
+<label style="margin-top:14px">管理用の合言葉<input type="password" id="k" autocomplete="current-password" required></label>
+<label style="font-weight:400"><input type="checkbox" id="fix"> 直しの納品（前と数字がちがう）</label>
+<button id="go" disabled>置いて確かめる</button><p id="m" role="status" style="margin:12px 0 0"></p>
+</form>
+<section class="box" id="out" hidden>
+<p class="ok">リンクから3つとも取り出して 同じものだと確かめました。</p>
+<label>件名<input type="text" id="sj" readonly></label>
+<label>メールの文<textarea id="tx" rows="22" readonly></textarea></label>
+<button type="button" class="sec" id="cp">文をコピー</button> <span id="cm" role="status"></span>
+</section>
+</main>
+<script>
+(()=>{
+const API="https://ambai.tkg1-11-14.workers.dev",$=i=>document.getElementById(i),V={basic:"ベーシック",standard:"スタンダード",premium:"プレミアム"};let B=null;
+const call=async(p,b)=>{const r=await fetch(API+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j;};
+const E={"forbidden":"合言葉がちがいます。","no order":"この注文番号の数字が見つかりません（消えたか 番号がちがいます）。","plan mismatch":"注文と版がちがいます。","not submitted":"お客さんがまだ「この数字で送る」を押していません。","numbers mismatch":"注文の数字と 納品の数字がちがいます。ほかのお店のファイルかもしれません。","bad bundle":"納品のファイルの形がちがいます。"};
+$("b").onchange=async()=>{B=null;$("go").disabled=true;$("out").hidden=true;try{const j=JSON.parse(await $("b").files[0].text());if(j.kind!=="ambai-delivery")throw 0;B=j;$("info").textContent=`${j.name} 様／${V[j.plan]}／注文番号の終わり ${j.order.slice(-8)}`;$("go").disabled=false;}catch(e){$("info").textContent="納品のファイルではないようです。";}$("info").hidden=false;};
+$("f").onsubmit=async ev=>{ev.preventDefault();if(!B)return;const m=$("m");$("go").disabled=true;m.className="sub";m.textContent="置いています…";
+ try{const {order,plan,name,files}=B;const r=await call("/dl/put",{k:$("k").value,order,plan,name,files,fix:$("fix").checked});m.textContent="確かめています…";
+  await call("/dl/open",{token:r.token,name});for(const w of ["app","pdf","num"]){const {data}=await call("/dl/file",{token:r.token,name,which:w});if(data!==files[w])throw new Error("置いたものと取り出したものがちがいます。送らないでください。");}
+  const link="https://ambai.mendomilab.com/get/#"+r.token;$("sj").value="【Ambai Lab】お店用のアプリと報告資料をお届けします";
+  $("tx").value=`お申し込みありがとうございます。
+お店用のアプリと報告資料と お店の数字のファイルができました。下のリンクからダウンロードしてください。
+
+${link}
+
+リンクを開くと お店の名前を入れる欄が出ます。お申し込みのときに入れたお店の名前を入れてください。
+開かないときは このメールに返信してください。
+
+7日を過ぎるとリンクが開かなくなり お店の数字も消えるため お渡しできなくなります。7日以内に保存してください。
+
+・アプリ：パソコンのブラウザ（Chrome・Edge・Safari など）で開いてください。インストールもネットもいりません。期限なく使えます。
+・報告資料：お店の名前入りのPDFです。
+・お店の数字のファイル：作り直すときに使うので 保管してください。こちらのお店の数字は お渡しから7日たったら消します。
+・入れた数字にまちがいがあったときは 7日以内にこのメールに返信してください。1回は無料で直します。
+
+Ambai Lab（A&T Works）`;$("out").hidden=false;m.className="ok";m.textContent="できました。";
+ }catch(e){m.className="err";m.textContent=E[e.message]||e.message;$("go").disabled=false;}};
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText($("tx").value);$("cm").textContent="コピーしました";}catch(e){$("tx").select();$("cm").textContent="選んだので コピーしてください";}};
+})();
+</script>
+</body>
+</html>
