@@ -180,13 +180,13 @@ function drawTables(){const el=$("tbl"); if(!el) return; const L=S.tables||null;
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.tables.splice(+b.dataset.del,1); save(); drawTables();});
 }
 function listEd(id,key,def,cols,max){const el=$(id); if(!el) return; const L=S[key]||def.map(r=>r.map(()=>null));
- el.innerHTML=L.map((r,i)=>`<div class="row">${cols.map((c,j)=>c.sel?`<label class="f">${c.l}<select data-i="${i}" data-j="${j}">${c.sel().map((o,k)=>`<option value="${k+1}" ${(+(r[j]??def[i]?.[j]??1))===k+1?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`:`<label class="f">${c.l}<input ${c.t?"":'inputmode="decimal"'} data-i="${i}" data-j="${j}" value="${esc(r[j]??"")}" placeholder="${esc(def[i]?.[j]??"")}"></label>`).join("")}${i>0?`<button type="button" class="x" data-del="${i}">消す</button>`:""}</div>`).join("");
+ el.innerHTML=L.map((r,i)=>`<div class="row">${cols.map((c,j)=>c.sel?`<label class="f">${c.l}<select data-i="${i}" data-j="${j}">${c.sel().map((o,k,a)=>{const val=(c.none&&k===a.length-1)?0:k+1; return `<option value="${val}" ${(+(r[j]??def[i]?.[j]??1))===val?"selected":""}>${esc(o)}</option>`;}).join("")}</select></label>`:`<label class="f">${c.l}<input ${c.t?"":'inputmode="decimal"'} data-i="${i}" data-j="${j}" value="${esc(r[j]??"")}" placeholder="${esc(def[i]?.[j]??"")}"></label>`).join("")}${i>0?`<button type="button" class="x" data-del="${i}">消す</button>`:""}</div>`).join("");
  const upd=()=>{S[key]=L; save(); sums();};
  el.querySelectorAll("input,select").forEach(x=>x.oninput=x.onchange=()=>{L[+x.dataset.i][+x.dataset.j]=x.value===""?null:x.value; upd();});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1); S[key]=L; save(); listEd(id,key,def,cols,max);});
  return L;
 }
-const MCOLS=[{l:"名前",t:1},{l:"割合（％）"},{l:"出るまで（分）"},{l:"手を動かす（分）"},{l:"まとめて（皿）"},{l:"使う設備",sel:()=>((S.eqs||D.eqs).map((e,i)=>e[0]||D.eqs[i]?.[0]||`設備${i+1}`)).concat(["使わない"])},{l:"売値（円）"},{l:"材料費（円）"}];
+const MCOLS=[{l:"名前",t:1},{l:"割合（％）"},{l:"出るまで（分）"},{l:"手を動かす（分）"},{l:"まとめて（皿）"},{l:"使う設備",none:1,sel:()=>((S.eqs||D.eqs).map((e,i)=>e[0]||D.eqs[i]?.[0]||`設備${i+1}`)).concat(["使わない"])},{l:"売値（円）"},{l:"材料費（円）"}];
 const ECOLS=[{l:"名前",t:1},{l:"台数"},{l:"1台に入る皿の数"}];
 function drawSlots(){const el=$("slots"); if(!el) return; const st=hm(v("start")||D.start), cl=hm(v("close")||D.close); const n=Math.max(1,Math.ceil((cl-st)/30));
  el.innerHTML=Array.from({length:n},(_,i)=>{const t=st+i*30; return `<label class="f">${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}<input inputmode="numeric" data-k="s${i}" value="${esc(v("s"+i))}"></label>`;}).join("");

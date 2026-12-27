@@ -885,7 +885,7 @@ function checkCfg(c){
   if(c.tables&&!parseTables(c.tables).length) e.push("テーブルの書き方は「2x3, 4x2」");
   return e;
 }
-function arrNote(){const c=readForm(); const tot=c.counts.reduce((a,b)=>a+b,0); $("arrNote").textContent=`30分ごとの合計 ${tot}人。レジの記録から入れるときは 会計の時刻から食事の時間ぶん前にずらす。`;}
+function arrNote(){const tot=[...document.querySelectorAll("#slots input")].reduce((a,e)=>a+Math.max(0,Number(e.value)|0),0); $("arrNote").textContent=`30分ごとの合計 ${tot}人。レジの記録から入れるときは 会計の時刻から食事の時間ぶん前にずらす。`;}
 function msg(t,err){$("msg").textContent=t; $("msg").className="msg"+(err?" err":"");}
 function load(cfg){
   clearInterval(timer); timer=null; running=false;
